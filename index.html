@@ -73,6 +73,8 @@
   @keyframes gshake { 0%, 100% { transform: translate(0); } 25% { transform: translate(-7px, 4px); } 50% { transform: translate(6px, -5px); } 75% { transform: translate(-4px, 3px); } }
   #hanukBanner { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; text-align: center; color: #0b1a4a; background: linear-gradient(90deg, #5ec8ff, #ffffff, #ffd54a, #ffffff, #5ec8ff); background-size: 300% 100%; animation: clownbg 7s linear infinite; box-shadow: 0 0 18px rgba(110,190,255,.45); }
   #hanukBanner .hbT { font-weight: 900; font-size: 18px; }
+  #festBanner { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; text-align: center; color: #2a0a40; background: linear-gradient(90deg, #ff8ad8, #ffe27a, #8ad8ff, #c9a0ff, #ff8ad8); background-size: 300% 100%; animation: clownbg 7s linear infinite; box-shadow: 0 0 18px rgba(255,140,220,.45); }
+  #festBanner .hbT { font-weight: 900; font-size: 18px; } #festBanner small { display: block; font-weight: 700; font-size: 12.5px; margin-top: 3px; }
   #hanukBanner small { display: block; font-weight: 700; font-size: 12.5px; margin-top: 3px; }
   #menBody canvas { width: 100%; height: auto; display: block; background: radial-gradient(ellipse at 50% 80%, rgba(80,120,255,.25), rgba(10,14,30,0)); border-radius: 14px; }
   .mdots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; text-align: center; }
@@ -538,6 +540,7 @@
   <div class="card" style="max-width:420px">
     <h1>מי <span>המתחזה</span>?</h1>
     <p class="sub">משחק חשיפה לחברים – חינם, בלי הרשמה, ישר מהטלפון.</p>
+    <div id="festBanner" class="hidden"><div class="hbT">🎤 שבוע הפסטיגל במי המתחזה! 🎭</div><small>3 תלבושות, 2 חיות מחמד, 2 משימות פסטיגל, כרזות ואורות במה · עד 19.12</small></div>
     <div id="hanukBanner" class="hidden"><div class="hbT">🕎 חג אורים במי המתחזה! 🕎</div><small id="hanukSub"></small></div>
     <div id="clownWeek" class="hidden">🤡 עונת הליצן – לשבוע בלבד! 🤡<small>תפקיד חדש: הליצן. לא צוות ולא מתחזה – אם מדיחים אותו, הוא מנצח!</small></div>
     <div id="inviteBox" class="hidden"><b>הוזמנת לחדר</b> <span id="inviteCode" dir="ltr"></span><small>הכנס כינוי ולחץ "הצטרף"</small></div>
@@ -937,6 +940,9 @@ function getName() {
 // ---------- אירוע חנוכה (22.11–12.12.2026; אחרי זה רק עם הקוד 8888) ----------
 // לפני 4 בדצמבר דולק רק הנר התשיעי (השמש). מ-4 בדצמבר נדלק עוד נר בכל יום, עד שמונה.
 const HAN_FROM = new Date(2026, 10, 22), HAN_TO = new Date(2026, 11, 12, 23, 59, 59), HAN_D1 = new Date(2026, 11, 4);
+const FEST_FROM = new Date(2026, 11, 6), FEST_TO = new Date(2026, 11, 19, 23, 59, 59); // שבוע הפסטיגל
+function festActive() { const d = new Date(); return d >= FEST_FROM && d <= FEST_TO; }
+const festOn = () => { try { return festActive() || !!(S && S.fest); } catch (e) { return festActive(); } };
 function hanukActive() { const d = new Date(); return d >= HAN_FROM && d <= HAN_TO; }
 function hanukCandles() { // כמה נרות (0–8) אמורים להיות דלוקים היום
   if (!hanukActive()) return 0;
@@ -1030,7 +1036,7 @@ function emojiRain(list, count, ms) {
 // מריץ את מנוע המשחק בדפדפן הזה (מארח או דמו)
 function runEngine(name, demo, resume, offline) {
   isHost = true;
-  engine = createGame(MAP, { demo, jester: true, hanuk: hanukActive, pro: PRO });
+  engine = createGame(MAP, { demo, jester: true, hanuk: hanukActive, fest: festActive, pro: PRO });
   applyMods(engine);
   if (resume && resume.snapshot) { try { engine.restore(resume.snapshot); } catch (e) { console.warn('restore failed', e); } }
   ID = engine.join(name, resume && resume.pid);
@@ -1646,6 +1652,7 @@ function drawShip(t) {
   g.fillStyle = '#243052'; g.beginPath(); g.ellipse(500, 327, 85, 46, 0, 0, 7); g.fill(); g.strokeStyle = '#4a5a86'; g.lineWidth = 4; g.stroke();
   g.font = '28px serif'; g.textAlign = 'center';
   const hk = hanukOn(), meP0 = S && S.players.find(p => p.id === S.me.id);
+  if (festOn()) drawShipFest(g, t);
   if (hk) { drawShipHanuk(g, t, meP0); drawMenorah(g, 500, 336, 0.95, hanukLitFlags(), t, true); g.font = 'bold 14px sans-serif'; g.fillStyle = '#ffe27a'; g.fillText('🕎 חנוכייה', 500, 392); } else { g.fillText('🗺️', 500, 337); const nr = meP0 && Math.hypot(meP0.x - 150, meP0.y - 470) < 95; drawDreidel(g, 150, 470, 1.5, t / (nr ? 55 : 600), null); }
   { g.font = 'bold 13px sans-serif'; g.fillStyle = '#ffe27a'; g.textAlign = 'center'; g.fillText('🌀 סביבון', 150, 508); }
   // תחנות
@@ -2075,6 +2082,7 @@ const CLOWN_FROM = new Date(2026, 10, 14), CLOWN_TO = new Date(2026, 10, 21, 23,
 function clownWeek() { const d = new Date(); return d >= CLOWN_FROM && d <= CLOWN_TO; }
 show('#clownWeek', clownWeek());
 show('#hanukBanner', hanukActive());
+show('#festBanner', festActive());
 if (hanukActive()) $('#hanukSub').textContent = hanukCandles() ? 'בכל יום נדלק עוד נר · מצב שמונה נרות · התפקיד "השמש" · סביבון' : 'הנר התשיעי כבר דולק! ב-4 בדצמבר נתחיל להדליק עוד נר בכל יום · מצב שמונה נרות · התפקיד "השמש" · סביבון';
 // כשהליצן מנצח: מתנגן השיר עם הווידאו (יוטיוב, בלי עוגיות מעקב). יוצאים מהמסך – המוזיקה נעצרת
 const JESTER_VIDEO = 'DyJpRcLsVAY';
@@ -2231,7 +2239,7 @@ function renderEnd(s) {
   if (w.team === 'race') $('#endTitle').innerHTML = '<span style="color:var(--accent)">🏁 המרוץ הסתיים!</span>'; else
   $('#endTitle').innerHTML = w.team === 'nobody' ? '<span style="color:#ffd166">🤯 לא היה מתחזה בכלל!</span>' : w.surprise ? '<span style="color:var(--crew)">😄 לא היה מתחזה בכלל – ניצחתם!</span>' : s.settings.mode === 3 && w.team === 'imp' ? '<span style="color:var(--imp)">👀 המחפש תפס את כולם!</span>' : s.settings.mode === 3 ? '<span style="color:var(--crew)">🙈 המתחבאים ניצחו!</span>' : w.team === 'jester' ? '<span style="color:#ff9f1c">' + ({ martyr: '🕊️ הקורבן ניצח!', vulture: '🦅 הנשר ניצח!', instigator: '🗣️ המסית ניצח!' }[w.role] || '🤡 הליצן ניצח! 🤡') + '</span>' : w.team === 'crew' ? '<span style="color:var(--crew)">🎉 הצוות ניצח!</span>' : '<span style="color:var(--imp)">😈 המתחזים ניצחו!</span>';
   jesterVideo(w.team === 'jester');
-  if (hanukOn() && !renderEnd.rained) { renderEnd.rained = true; emojiRain(['🍩', '🕎', '✨', '🪙', '⭐'], 34); }
+  if ((hanukOn() || festOn()) && !renderEnd.rained) { renderEnd.rained = true; emojiRain([...(hanukOn() ? ['🍩', '🕎', '🪙'] : []), ...(festOn() ? ['🎤', '🎭', '🪩', '🎶', '🌟'] : []), '✨', '⭐'], 34); }
   $('#endReason').textContent = w.reason;
   const roles = {};
   s.players.forEach(p => roles[p.id] = p);
@@ -2672,6 +2680,20 @@ function renderMenorah() {
     <p class="sub" style="margin-top:10px">🕎 באירוע: מצב משחק "שמונה נרות", תפקיד "השמש", ומשימת סביבון.</p>`;
   const draw = t => { const cv = $('#menCv'); if (!cv) return; const g = cv.getContext('2d'); g.clearRect(0, 0, 560, 230); drawMenorah(g, 280, 168, 2.15, hanukLitFlags(), t, true); };
   clearInterval(menTimer); menTimer = setInterval(() => draw(performance.now()), 90); draw(performance.now());
+}
+function drawShipFest(g, t) { // שבוע הפסטיגל: פנסי במה, כדורי דיסקו וכרזה
+  const cols = ['#ff4d6d', '#ffd23f', '#3aa0ff', '#a05cff', '#3ddc84'];
+  g.save();
+  for (let i = 0; i < 5; i++) {
+    const x = 120 + i * 190, sw = Math.sin(t / 900 + i * 1.3) * 70;
+    g.globalAlpha = 0.10; g.fillStyle = cols[i]; g.beginPath(); g.moveTo(x - 6, 132); g.lineTo(x + sw - 55, 520); g.lineTo(x + sw + 55, 520); g.lineTo(x + 6, 132); g.closePath(); g.fill();
+    g.globalAlpha = 1; g.fillStyle = '#222'; g.fillRect(x - 9, 126, 18, 10); g.fillStyle = cols[i]; g.beginPath(); g.arc(x, 138, 6, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1; g.textAlign = 'center'; g.font = '30px serif';
+  g.fillText('🪩', 330 + Math.sin(t / 700) * 6, 236); g.fillText('🪩', 670 + Math.sin(t / 700 + 2) * 6, 236);
+  g.font = 'bold 22px Rubik, sans-serif'; g.lineWidth = 5; g.strokeStyle = 'rgba(40,10,70,.85)'; g.fillStyle = '#ffd6ff';
+  g.strokeText('🎤 שבוע הפסטיגל 🎭', 500, 462); g.fillText('🎤 שבוע הפסטיגל 🎭', 500, 462);
+  g.restore();
 }
 function drawShipHanuk(g, t, mePos) { // קישוט הלובי: אורות, זרים, כוכב על הרצפה, סביבון לשחק איתו וכרזה
   for (let i = 0; i < 8; i++) { const x = 100 + i * 114, y = 470 + (i % 2) * 14, pu = 0.5 + 0.5 * Math.sin(t / 500 + i); g.fillStyle = HAN_COL[i % HAN_COL.length]; g.globalAlpha = 0.07 + 0.07 * pu; g.beginPath(); g.arc(x, y, 62, 0, 7); g.fill(); }
@@ -3370,13 +3392,15 @@ $('#ventBtns').onclick = e => {
 // ---------- כובעים ----------
 const HATS = ['ללא', 'מסיבה', 'כתר', 'מצחייה', 'ארנב', 'הילה', 'פרח', 'קש', 'משקפיים', 'שף', 'קרניים', 'אוזניות', 'חנוכייה', 'מכבי זהב'];
 if (window.MM_PRO) HATS.push('קסדת אסטרונאוט', 'קוסם', 'ויקינג', 'פיראט', 'כתר יהלומים', 'נינג׳ה', 'צילינדר', 'גיבור על'); // תלבושות פרו (14–21)
+while (HATS.length < 22) HATS.push(''); // באתר החינמי 14–21 ריקים (שמורים לפרו)
+HATS.push('כוכב פסטיגל', 'פאה צבעונית', 'משקפי כוכבים'); // שבוע הפסטיגל (22–24)
 // ---------- סטטיסטיקה אישית, תגים ופריטים שנפתחים (נשמר בדפדפן) ----------
-const PETS = ['', '🐶', '🐱', '🐧', '🐹', '🦊', '🐸', '🐙', '🦄', '🍩', '@dreidel'];
-const PET_NAMES = ['ללא', 'כלב', 'חתול', 'פינגווין', 'אוגר', 'שועל', 'צפרדע', 'תמנון', 'חד-קרן', 'סופגנייה', 'סביבון'];
-const loadStats = () => { try { return Object.assign({ games: 0, wins: 0, impGames: 0, impWins: 0, crewWins: 0, jesterWins: 0, moleWins: 0, kills: 0, tasks: 0, goodVotes: 0, badVotes: 0, ejected: 0, survived: 0, reports: 0, hideWins: 0, streak: 0, best: 0, last: 0, badges: [], hanukDays: 0, hanukSeen: [], hanukCount: 0, dailyDay: '', dailyCount: 0 }, JSON.parse(localStorage.getItem('mm_stats') || '{}')); } catch (e) { return { games: 0, wins: 0, badges: [] }; } };
+const PETS = ['', '🐶', '🐱', '🐧', '🐹', '🦊', '🐸', '🐙', '🦄', '🍩', '@dreidel', '🎤', '🪩'];
+const PET_NAMES = ['ללא', 'כלב', 'חתול', 'פינגווין', 'אוגר', 'שועל', 'צפרדע', 'תמנון', 'חד-קרן', 'סופגנייה', 'סביבון', 'מיקרופון', 'כדור דיסקו'];
+const loadStats = () => { try { return Object.assign({ games: 0, wins: 0, impGames: 0, impWins: 0, crewWins: 0, jesterWins: 0, moleWins: 0, kills: 0, tasks: 0, goodVotes: 0, badVotes: 0, ejected: 0, survived: 0, reports: 0, hideWins: 0, streak: 0, best: 0, last: 0, badges: [], hanukDays: 0, hanukSeen: [], hanukCount: 0, dailyDay: '', dailyCount: 0, festSeen: [], festDays: 0 }, JSON.parse(localStorage.getItem('mm_stats') || '{}')); } catch (e) { return { games: 0, wins: 0, badges: [] }; } };
 // דרישה לפתיחה: [שם השדה, כמה]
-const HAT_REQ = { 8: ['wins', 2, 'ניצחונות'], 9: ['tasks', 60, 'משימות'], 10: ['impWins', 3, 'ניצחונות כמתחזה'], 11: ['games', 15, 'משחקים'], 12: ['hanukDays', 1, 'ימי חנוכה שבהם שיחקת'], 13: ['hanukCount', 8, 'נרות חנוכה (מכבי מלא)'] };
-const PET_REQ = { 1: null, 2: ['games', 1, 'משחקים'], 3: ['games', 3, 'משחקים'], 4: ['wins', 1, 'ניצחונות'], 5: ['impWins', 1, 'ניצחונות כמתחזה'], 6: ['tasks', 50, 'משימות'], 7: ['kills', 10, 'חיסולים'], 8: ['wins', 10, 'ניצחונות'], 9: ['hanukDays', 1, 'ימי חנוכה שבהם שיחקת'], 10: ['hanukDays', 3, 'ימי חנוכה שבהם שיחקת'] };
+const HAT_REQ = { 8: ['wins', 2, 'ניצחונות'], 9: ['tasks', 60, 'משימות'], 10: ['impWins', 3, 'ניצחונות כמתחזה'], 11: ['games', 15, 'משחקים'], 12: ['hanukDays', 1, 'ימי חנוכה שבהם שיחקת'], 13: ['hanukCount', 8, 'נרות חנוכה (מכבי מלא)'], 22: ['festDays', 1, 'ימי פסטיגל שבהם שיחקת'], 23: ['festDays', 2, 'ימי פסטיגל שבהם שיחקת'], 24: ['festDays', 3, 'ימי פסטיגל שבהם שיחקת'] };
+const PET_REQ = { 1: null, 2: ['games', 1, 'משחקים'], 3: ['games', 3, 'משחקים'], 4: ['wins', 1, 'ניצחונות'], 5: ['impWins', 1, 'ניצחונות כמתחזה'], 6: ['tasks', 50, 'משימות'], 7: ['kills', 10, 'חיסולים'], 8: ['wins', 10, 'ניצחונות'], 9: ['hanukDays', 1, 'ימי חנוכה שבהם שיחקת'], 10: ['hanukDays', 3, 'ימי חנוכה שבהם שיחקת'], 11: ['festDays', 1, 'ימי פסטיגל שבהם שיחקת'], 12: ['festDays', 2, 'ימי פסטיגל שבהם שיחקת'] };
 const unlocked = (req, st) => !req || window.MM_PRO || (st[req[0]] || 0) >= req[1]; // בפרו הכל פתוח
 const BADGES = [
   { id: 'detective', ic: '🕵️', name: 'הבלש הטוב', d: 'הצבעת נכון נגד מתחזים', k: 'goodVotes', n: 10 },
@@ -3400,6 +3424,7 @@ const BADGES = [
   { id: 'legend', ic: '👑', name: 'אגדה', d: 'ניצחונות', k: 'wins', n: 50 },
   { id: 'wrong', ic: '🤦', name: 'יד קלה על ההדק', d: 'הצבעות נגד חפים מפשע', k: 'badVotes', n: 10 },
   ...Array.from({ length: 8 }, (_, i) => ({ id: 'han' + (i + 1), han: 1, ic: '🕯️', name: 'נר חנוכה ' + (i + 1), d: 'שיחקת משחק ביום החנוכה ' + (i + 1), k: 'hanuk' + (i + 1), n: 1 })),
+  { id: 'fest', fest: 1, ic: '🎭', name: 'כוכב הפסטיגל', d: 'ימי פסטיגל ששיחקת', k: 'festDays', n: 1 },
   { id: 'daily5', ic: '🎯', name: 'אלוף האתגרים', d: 'אתגרים יומיים שהושלמו', k: 'dailyCount', n: 5 },
   { id: 'macabi', han: 1, ic: '🕎', name: 'מכבי מלא', d: 'הדלקת כל שמונת הנרות', k: 'hanukCount', n: 8 },
 ];
@@ -3443,6 +3468,10 @@ function recordGame(m) {
     const n = hanukCandles();
     if (n >= 1 && !st['hanuk' + n]) { st['hanuk' + n] = 1; st.hanukCount = (st.hanukCount || 0) + 1; }
   }
+  if (festActive()) { // שבוע הפסטיגל: יום משחק חדש
+    const d = new Date(), key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (!st.festSeen.includes(key)) { st.festSeen.push(key); st.festDays++; }
+  }
   let dch = null;
   if (st.dailyDay !== dayKey() && dailyToday().ok(m)) { st.dailyDay = dayKey(); st.dailyCount++; dch = { ic: '🎯', name: 'אתגר יומי הושלם!', d: dailyToday().txt, n: '✔' }; }
   const fresh = BADGES.filter(b => !st.badges.includes(b.id) && (st[b.k] || 0) >= b.n);
@@ -3458,7 +3487,7 @@ function openStats() {
   let h = '<div class="stGrid">' + cell(st.games, 'משחקים') + cell(st.wins, 'ניצחונות') + cell(pct(st.wins, st.games), 'אחוז ניצחון') + cell(st.impWins + '/' + st.impGames, 'ניצחונות כמתחזה') +
     cell(st.kills, 'חיסולים') + cell(st.tasks, 'משימות') + cell(st.goodVotes, 'הדחות נכונות') + cell(st.badVotes, 'הצבעות שגויות') + cell(st.ejected, 'פעמים שהודחת') + cell(st.best, 'רצף ניצחונות שיא') + '</div>';
   h = `<div class="badge ${st.dailyDay === dayKey() ? '' : 'off'}"><span class="bi">🎯</span><span style="flex:1"><b>אתגר היום</b><small>${dailyToday().txt}</small></span>${st.dailyDay === dayKey() ? '✅' : ''}</div>` + h;
-  h += '<h3 style="margin:6px 0">🏅 תגים</h3>' + BADGES.filter(b => !b.han || hanukActive() || st.hanukDays).map(b => { const v = Math.min(st[b.k] || 0, b.n), on = st.badges.includes(b.id) || v >= b.n;
+  h += '<h3 style="margin:6px 0">🏅 תגים</h3>' + BADGES.filter(b => (!b.han || hanukActive() || st.hanukDays) && (!b.fest || festActive() || st.festDays)).map(b => { const v = Math.min(st[b.k] || 0, b.n), on = st.badges.includes(b.id) || v >= b.n;
     return `<div class="badge ${on ? '' : 'off'}"><span class="bi">${b.ic}</span><span style="flex:1"><b>${b.name}</b><small>${b.d}: ${v}/${b.n}</small>${on ? '' : `<div class="bar"><i style="width:${100 * v / b.n}%"></i></div>`}</span>${on ? `<button class="wear${myTitle() === b.id ? ' sel' : ''}" data-wear="${b.id}">${myTitle() === b.id ? 'מוצג ✔' : 'הצג ליד השם'}</button>` : ''}</div>`; }).join('');
   h += '<h3 style="margin:10px 0 6px">🎁 פריטים שנפתחים</h3>' + [...Object.entries(HAT_REQ).map(([i, r]) => ['🎩 כובע ' + HATS[i], r]), ...Object.entries(PET_REQ).filter(([, r]) => r).map(([i, r]) => [petHtml(i) + ' ' + PET_NAMES[i], r])]
     .map(([n, r]) => `<div class="badge ${unlocked(r, st) ? '' : 'off'}"><span style="flex:1">${n}</span><small>${unlocked(r, st) ? '✅ פתוח' : `${Math.min(st[r[0]] || 0, r[1])}/${r[1]} ${r[2]}`}</small></div>`).join('');
@@ -3477,10 +3506,10 @@ $('#statsModal').onclick = e => { if (e.target.id === 'statsModal') show('#stats
 const PET_BASE = 9, HAT_BASE = 12;
 let petSig = '';
 function renderPets(s) {
-  const st = loadStats(), sig = s.me.pet + '|' + st.games + st.wins + '|' + st.hanukDays + '|' + hanukActive();
+  const st = loadStats(), sig = s.me.pet + '|' + st.games + st.wins + '|' + st.hanukDays + '|' + hanukActive() + st.festDays + festActive();
   if (sig === petSig) return; petSig = sig;
   const myPet = (s.roster.find(p => p.id === s.me.id) || {}).pet || 0;
-  $('#pets').innerHTML = PETS.map((e, i) => (i >= PET_BASE && !hanukActive() && !unlocked(PET_REQ[i], st)) ? '' : `<button data-p="${i}" title="${PET_NAMES[i]}${PET_REQ[i] && !unlocked(PET_REQ[i], st) ? ' – נפתח אחרי ' + PET_REQ[i][1] + ' ' + PET_REQ[i][2] : ''}" class="${i === myPet ? 'sel' : ''} ${unlocked(PET_REQ[i], st) ? '' : 'locked'}">${petHtml(i)}</button>`).join('');
+  $('#pets').innerHTML = PETS.map((e, i) => (i >= PET_BASE && !(i >= 11 ? festActive() : hanukActive()) && !unlocked(PET_REQ[i], st)) ? '' : `<button data-p="${i}" title="${PET_NAMES[i]}${PET_REQ[i] && !unlocked(PET_REQ[i], st) ? ' – נפתח אחרי ' + PET_REQ[i][1] + ' ' + PET_REQ[i][2] : ''}" class="${i === myPet ? 'sel' : ''} ${unlocked(PET_REQ[i], st) ? '' : 'locked'}">${petHtml(i)}</button>`).join('');
 }
 $('#pets').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.p, r = PET_REQ[i];
@@ -3528,12 +3557,36 @@ function drawHat(h, dir) {
       c.fillStyle = '#d62828';
       for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 3, -16); c.quadraticCurveTo(s * 10, -24, s * 14, -33); c.lineTo(s * 12, -15); c.closePath(); c.fill(); c.stroke(); } break;
     case 12: case 13: drawHanukHat(c, h); break;
+    case 22: case 23: case 24: drawFestHat(c, h, dir); break;
     case 14: case 15: case 16: case 17: case 18: case 19: case 20: case 21: drawProHat(c, h, dir); break;
     case 11:
       c.strokeStyle = '#333'; c.lineWidth = 4; c.beginPath(); c.arc(0, -2, 21, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
       c.fillStyle = '#ff4d6d'; c.fillRect(-24, -9, 7, 13); c.fillRect(17, -9, 7, 13); break;
   }
   c.restore();
+}
+
+function drawFestHat(c, h, dir) { // שבוע הפסטיגל
+  const tt = performance.now();
+  c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.55)';
+  if (h === 22) { // כוכב פסטיגל: סרט וכוכב זהב נוצץ
+    c.strokeStyle = '#ff5fa2'; c.lineWidth = 4; c.beginPath(); c.arc(0, -4, 17, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2; c.fillStyle = '#ffd23f'; c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 5.5 : 13; c.lineTo(Math.cos(a) * r, -30 + Math.sin(a) * r); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.globalAlpha = 0.5 + 0.5 * Math.sin(tt / 180); c.beginPath(); c.arc(4, -34, 2, 0, 7); c.fill();
+  } else if (h === 23) { // פאה צבעונית
+    const cols = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#3ddc84', '#3aa0ff', '#a05cff'];
+    for (let i = 0; i < 6; i++) { const a = Math.PI + (i / 5) * Math.PI; c.fillStyle = cols[i]; c.beginPath(); c.arc(Math.cos(a) * 17, -12 + Math.sin(a) * 15, 8.5, 0, 7); c.fill(); c.stroke(); }
+    c.fillStyle = cols[2]; c.beginPath(); c.arc(0, -25, 9, 0, 7); c.fill();
+  } else { // משקפי כוכבים
+    for (const s of [-1, 1]) {
+      const cx = dir * 4 + s * 8, cy = -3; c.fillStyle = 'rgba(255,214,64,.9)'; c.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 4.5 : 10; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+      c.closePath(); c.fill(); c.stroke();
+    }
+    c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(dir * 4 - 2, -3); c.lineTo(dir * 4 + 2, -3); c.stroke();
+  }
 }
 
 function drawProHat(c, h, dir) { // תלבושות פרו
@@ -3577,13 +3630,14 @@ function drawProHat(c, h, dir) { // תלבושות פרו
 
 let hatSig = '';
 function renderHats(s) {
-  const col = s.colors[s.me.color].c, sig = col + s.me.hat + '|' + loadStats().hanukDays + hanukActive();
+  const col = s.colors[s.me.color].c, sig = col + s.me.hat + '|' + loadStats().hanukDays + hanukActive() + loadStats().festDays + festActive();
   if (sig === hatSig) return;
   hatSig = sig;
   const box = $('#hats');
   box.innerHTML = '';
   HATS.forEach((name, i) => {
-    if (i >= HAT_BASE && !hanukActive() && !unlocked(HAT_REQ[i], loadStats())) return;
+    if (!name) return;
+    if (i >= HAT_BASE && !(i >= 22 ? festActive() : hanukActive()) && !unlocked(HAT_REQ[i], loadStats())) return;
     const btn = document.createElement('button');
     btn.className = (i === s.me.hat ? 'sel' : '') + (unlocked(HAT_REQ[i], loadStats()) ? '' : ' locked');
     btn.dataset.h = i;

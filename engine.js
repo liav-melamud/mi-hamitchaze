@@ -57,8 +57,9 @@ const BOT_LINES = ['לא אני!', 'הייתי במשימות כל הזמן', '�
 
 const SPEED = 220, KILL_RANGE = 90, REPORT_RANGE = 110, USE_RANGE = 60;
 const KILL_CD = 25, SHIFT_CD = 30, SHIFT_TIME = 20, GA_CD = 30, SHIELD_TIME = 15, TASK_TIME = 2.5;
-const TITLES = ['🕵️', '🤥', '👀', '🛠️', '🔪', '🏆', '🔥', '🤡', '🧊', '📢', '🎮', '🤦', '🕯️', '🎯', '🕎', '🥇', '✅', '🧠', '🥷', '⚡', '🌋', '👑'];
-const MEETING_TIME = 60, EJECT_TIME = 6, HAT_BASE = 12, HAT_COUNT = 14, PRO_HAT_COUNT = 22, PET_BASE = 9, PET_COUNT = 11; // כובעים וחיות מחמד: הבסיס, ועם פריטי חנוכה
+const TITLES = ['🕵️', '🤥', '👀', '🛠️', '🔪', '🏆', '🔥', '🤡', '🧊', '📢', '🎮', '🤦', '🕯️', '🎯', '🕎', '🥇', '✅', '🧠', '🥷', '⚡', '🌋', '👑', '🎭'];
+const MEETING_TIME = 60, EJECT_TIME = 6, HAT_BASE = 12, HAT_COUNT = 14, PRO_HAT_COUNT = 22, PET_BASE = 9, PET_COUNT = 13, FEST_HAT0 = 22, FEST_HAT_END = 25; // פסטיגל: כובעים 22-24, חיות 11-12
+const petMax = () => festOn() ? PET_COUNT : hanukOn() ? 11 : PET_BASE; // כובעים וחיות מחמד: הבסיס, ועם פריטי חנוכה
 // הגדרות תפקידים (כמו במשחק האמיתי): [ברירת מחדל, מינימום, מקסימום]
 const ROLE_SET = {
   engVent: [15, 0, 60], engVentCd: [15, 0, 60],       // מהנדס: כמה זמן אפשר להיות בפתח (0 = בלי הגבלה), והמתנה בין זחילות
@@ -85,6 +86,7 @@ const hasCode = c => {
 };
 const modsOn = () => hasCode('54321');
 const hanukOn = () => !!(typeof opts !== 'undefined' && opts && (typeof opts.hanuk === 'function' ? opts.hanuk() : opts.hanuk)) || hasCode('8888'); // אירוע חנוכה: בתאריכים, או תמיד עם הקוד 8888
+const festOn = () => !!(typeof opts !== 'undefined' && opts && (typeof opts.fest === 'function' ? opts.fest() : opts.fest)) || hasCode('7777'); // שבוע הפסטיגל: בתאריכים, או תמיד עם הקוד 7777 (גם בפרו, לא פתוח תמיד)
 const jesterOn = () => modsOn() && settings.jester; // הליצן נפתח רק עם הקוד 54321
 const MOD = { // [שם, קבוצה, אייקון, כפתור, קירור, מספר שימושים (0 = ללא הגבלה), תיאור]
   sprinter: ['רץ', 'crew', '🏃', 'ספרינט', 30, 0, 'לחץ O כדי לרוץ מהר פי 1.7 למשך 5 שניות (אחרי זה 30 שניות המתנה). מעולה לברוח – או להגיע לגופה לפני כולם.'],
@@ -271,7 +273,7 @@ function newPlayer(name, color, isBot) {
     id, key: isBot ? null : secretKey(), name: String(name || 'שחקן').replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, '').slice(0, 14) || 'שחקן', color, isBot,
     x: MAP.BUTTON.x, y: MAP.BUTTON.y, dir: 1, alive: true, role: null, tasks: [],
     input: { dx: 0, dy: 0 }, work: null, killCd: 0, shiftCd: 0, shapeAs: null, shapeUntil: 0,
-    shieldUntil: 0, gaCd: 0, emergencyUsed: false, inVent: null, hat: isBot ? 1 + Math.floor(Math.random() * ((opts.pro ? PRO_HAT_COUNT : hanukOn() ? HAT_COUNT : HAT_BASE) - 1)) : 0, pet: isBot && Math.random() < 0.3 ? 1 + Math.floor(Math.random() * ((hanukOn() ? PET_COUNT : PET_BASE) - 1)) : 0, toast: [], conn: !isBot, lastSeen: now(),
+    shieldUntil: 0, gaCd: 0, emergencyUsed: false, inVent: null, hat: isBot ? 1 + Math.floor(Math.random() * ((opts.pro ? PRO_HAT_COUNT : hanukOn() ? HAT_COUNT : HAT_BASE) - 1)) : 0, pet: isBot && Math.random() < 0.3 ? 1 + Math.floor(Math.random() * (petMax() - 1)) : 0, toast: [], conn: !isBot, lastSeen: now(),
     bot: isBot ? { plan: [], wait: 0, goal: null, voteAt: 0, chatAt: 0, persona: pick(['suspicious', 'quiet', 'chatty', 'aggressive', 'helpful', 'normal', 'normal']) } : null,
   };
   players[id] = p;
@@ -405,7 +407,7 @@ function startGame(by) {
     p.stats = { tasks: 0, kills: 0, goodVotes: 0, badVotes: 0, reports: 0 }; p.photos = []; p.notes = []; p.noteMeta = []; p.photoCd = 0; p.investCd = 0; p.guardCd = 0; p.guardedBy = null; p.vanishUntil = 0; p.vanishCd = 0; p.hauntDoorCd = 10; p.darkCd = 10; p.dragCd = 0; p.drag = null; p.nearKill = 0; p.bananaCd = 8; p.fakeCd = 25; p.slip = null; p.hideVents = 0; p.hiding = null; p.hideSince = 0; p.hideCd = 0; p.ward = null; p.wardSwap = true; p.wardDied = null; p.rewindUsed = false; p.noiseCd = 15; p.modCd = 0; p.modUsed = 0; p.sprintUntil = 0; p.radarUntil = 0; p.luckUsed = false; p.poisonAt = 0; p.poisonBy = null; p.eaten = 0;
     if (team(p) === 'crew') {
       if (settings.mode === 5) { p.tasks = candleIdx().map(i => ({ i, done: false })); }
-      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); }
+      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); addFest(p); }
       taskTotal += p.tasks.length;
     } else if (p.role === 'mole') p.tasks = shuffle(settings.mode === 5 ? candleIdx() : taskPool()).slice(0, tasksEach).map(i => ({ i, done: false })); // משימות מזויפות
     else p.tasks = [];
@@ -489,12 +491,18 @@ function checkWin() {
 
 const candleIdx = () => MAP.TASKS.map((T, i) => T.ev === 'candle' ? i : -1).filter(i => i >= 0);
 // מאגר המשימות: משימות הסביבון רק באירוע חנוכה, והנרות רק במצב שמונה נרות
-const taskPool = () => MAP.TASKS.map((_, i) => i).filter(i => { const k = MAP.TASKS[i].ev; return !k || ((k === 'dreidel' || k === 'hanuk') && hanukOn() && settings.mode !== 5) || (k === 'pro' && !!opts.pro && settings.mode !== 5) || (k === 'phanuk' && !!opts.pro && hanukOn() && settings.mode !== 5); });
+const taskPool = () => MAP.TASKS.map((_, i) => i).filter(i => { const k = MAP.TASKS[i].ev; return !k || ((k === 'dreidel' || k === 'hanuk') && hanukOn() && settings.mode !== 5) || (k === 'fest' && festOn() && settings.mode !== 5) || (k === 'pro' && !!opts.pro && settings.mode !== 5) || (k === 'phanuk' && !!opts.pro && hanukOn() && settings.mode !== 5); });
 function addPro(p) { // באתר הפרו: שתי משימות פרו לכל שחקן (במקום משימות רגילות)
   if (!opts.pro || settings.mode === 2 || settings.mode === 5 || p.tasks.length < 3) return;
   const have = () => p.tasks.filter(x => MAP.TASKS[x.i].ev === 'pro').length;
   const pool = shuffle(taskPool().filter(i => MAP.TASKS[i].ev === 'pro' && !p.tasks.some(x => x.i === i)));
   for (let j = p.tasks.length - 1; j >= 0 && have() < 2 && pool.length; j--) { if (!MAP.TASKS[p.tasks[j].i].ev) p.tasks[j] = { i: pool.pop(), done: false }; }
+}
+function addFest(p) { // שבוע הפסטיגל: משימת פסטיגל אחת לכל שחקן
+  if (!festOn() || settings.mode === 2 || settings.mode === 5 || p.tasks.length < 3 || p.tasks.some(x => MAP.TASKS[x.i].ev === 'fest')) return;
+  const f = shuffle(taskPool().filter(i => MAP.TASKS[i].ev === 'fest'))[0];
+  let j = p.tasks.length - 1; while (j >= 0 && MAP.TASKS[p.tasks[j].i].ev) j--; // מחליפים רק משימה רגילה, לא של חנוכה או פרו
+  if (f !== undefined && j >= 0) p.tasks[j] = { i: f, done: false };
 }
 function addDreidel(p) {
   if (!hanukOn() || settings.mode === 2) return;
@@ -973,7 +981,7 @@ function act(p, a) {
     case 'hat': {
       if (phase !== 'lobby') return;
       const h = Number(a.hat);
-      if (h >= 0 && h < (opts.pro ? PRO_HAT_COUNT : HAT_COUNT)) p.hat = h;
+      if ((h >= 0 && h < (opts.pro ? PRO_HAT_COUNT : HAT_COUNT)) || (h >= FEST_HAT0 && h < FEST_HAT_END)) p.hat = h;
       break;
     }
     case 'shift': {
@@ -1277,6 +1285,7 @@ function botChatter(p, dt) {
   let lines;
   if (sab) lines = ['צריך לתקן את התקלה, מהר!', 'מישהו בא איתי לתקן?', 'אני רץ לתקן, תכסו אותי', 'אם לא נתקן את זה נפסיד!'];
   else if (hanukOn() && Math.random() < 0.18) lines = ['חג אורים שמח, {n}! 🕎', 'מי רוצה סופגנייה? 🍩', '{n}, סביבון סביבון סוב סוב סוב 🎶', 'איזה יפה כל האורות האלה', 'נס גדול היה פה… בואו נשמור על כולם']
+  else if (festOn() && Math.random() < 0.15) lines = ['שבוע הפסטיגל! מי יודע את השיר? 🎤', '{n}, יש לך קול של כוכב 🌟', 'אני מתכונן לבמה… אחרי המשימות 🎭', 'איזה כיף השבוע הזה! 🪩']
   else if (bodies.length && Math.random() < 0.3) lines = ['משהו פה מריח לא טוב…', 'יש לי הרגשה רעה', 'אני נשאר ליד אנשים, לא מסתובב לבד'];
   else lines = [
     'היי {n}, מה אתה עושה ב{r}?', '{n}, בוא נעשה משימות ביחד', 'אני הולך לעשות משימה', 'נשארו לי עוד כמה משימות',
@@ -2186,7 +2195,7 @@ function viewFor(v) {
     traps: tplOf(v.role) === 'trapper' ? traps.filter(tr => tr.by === v.id).map(tr => ({ x: tr.x, y: tr.y })) : [],
     radar: v.radarUntil > t && v.alive ? list().filter(o => o.id !== v.id && o.alive && !o.spectator).map(o => ({ x: Math.round(o.x), y: Math.round(o.y) })) : [],
     bodies: bodies.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), color: COLORS[b.color].c, rot: b.decayAt ? 1 : 0 })),
-    hanuk: hanukOn(), candles: settings.mode === 5 && phase !== 'lobby' ? candleIdx().map(i => ({ i, lit: !!candleLit[i] })) : null,
+    hanuk: hanukOn(), fest: festOn(), candles: settings.mode === 5 && phase !== 'lobby' ? candleIdx().map(i => ({ i, lit: !!candleLit[i] })) : null,
     miracles: miracles.filter(m => m.until > t).map(m => ({ x: m.x, y: m.y, left: Math.round(m.until - t) })),
     tasks: settings.mode === 2 ? { done: v.stats ? v.stats.tasks : 0, total: settings.raceGoal } : { done: taskDone, total: taskTotal },
     map: settings.map,

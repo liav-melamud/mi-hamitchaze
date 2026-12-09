@@ -491,6 +491,9 @@
       ['O','🏺 חיפוש פכי שמן','catch','tap','🏺',1],
       ['SE','🎵 זכור את מעוז צור','simon','memory','🎵',1]
     ].forEach((q, i) => { put(ROOMS[q[0]] ? q[0] : ids[(i * 7 + 2) % ids.length], q[1], q[2], q[5] ? 'phanuk' : 'pro'); TASKS[TASKS.length - 1].d3 = [q[3], q[4]]; });
+    // משימות שבוע הפסטיגל (ev 'fest'): לא נכנסות למשחק רגיל, רק בשבוע הפסטיגל
+    put(ids[4 % ids.length], '🎤 קריוקי – תפסו את הקצב', 'timing', 'fest');
+    put(ids[9 % ids.length], '💃 חזרה על הכוריאוגרפיה', 'simon', 'fest');
   })();
   // הגדרה ניתנת לעריכה של המפה (לעורך המודים): בלי משימות החנוכה, וקשרי הוינטים כרשתות
   const _nets = []; VENTS.forEach((v, i) => { if (_nets[i] !== undefined) return; const st = [i]; _nets[i] = i; while (st.length) { const c = st.pop(); (VENTS[c].links || []).forEach(j => { if (_nets[j] === undefined) { _nets[j] = i; st.push(j); } }); } });

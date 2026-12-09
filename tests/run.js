@@ -1106,7 +1106,7 @@ test('פרו: לכל שחקן צוות שתי משימות פרו, ובחינמ�
   const f = createGame(MAP); const b = f.join('מארח'); f.act(b, { type: 'settings', impostors: 1, bots: 6 }); f.act(b, { type: 'start' });
   ok(Object.values(JSON.parse(f.snapshot()).players).every(p => (p.tasks || []).every(x => MAP.TASKS[x.i].ev !== 'pro')), 'משימת פרו הופיעה באתר החינמי');
   const g2 = createGame(MAP, { pro: true }); const c = g2.join('מארח'); g2.act(c, { type: 'hat', hat: 21 }); ok(g2.view(c).me.hat === 21, 'כובע פרו לא נשמר');
-  g2.act(c, { type: 'hat', hat: 22 }); ok(g2.view(c).me.hat === 21, 'כובע מעבר לטווח התקבל');
+  g2.act(c, { type: 'hat', hat: 25 }); ok(g2.view(c).me.hat === 21, 'כובע מעבר לטווח התקבל');
   const g3 = createGame(MAP); const d = g3.join('מארח'); g3.act(d, { type: 'hat', hat: 20 }); ok(g3.view(d).me.hat !== 20, 'כובע פרו התקבל באתר החינמי');
 });
 
@@ -1260,6 +1260,23 @@ test('תג ליד השם: נשמר רק תג מהרשימה ומופיע ברש�
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
   const icons = [...html.slice(html.indexOf('const BADGES'), html.indexOf('const DAILY')).matchAll(/ic: '([^']+)'/g)].map(m => m[1]);
   for (const ic of icons) { g.act(a, { type: 'title', title: ic }); ok(mine() === ic, 'תג שהמנוע לא מכיר: ' + ic); }
+});
+
+test('שבוע הפסטיגל: כובעים 22-24 וחיות 11-12 מתקבלים, משימת פסטיגל לכל שחקן רק כשהאירוע פעיל', () => {
+  for (const pro of [false, true]) {
+    const g = createGame(MAP, { pro }); const a = g.join('מארח');
+    g.act(a, { type: 'hat', hat: 24 }); ok(g.view(a).me.hat === 24, 'כובע פסטיגל לא נשמר (pro=' + pro + ')');
+    g.act(a, { type: 'hat', hat: 25 }); ok(g.view(a).me.hat === 24, 'כובע מעבר לטווח התקבל');
+    g.act(a, { type: 'pet', pet: 12 }); ok(g.view(a).roster.find(p => p.id === a).pet === 12, 'חיית פסטיגל לא נשמרה');
+    g.act(a, { type: 'pet', pet: 13 }); ok(g.view(a).roster.find(p => p.id === a).pet === 12, 'חיה מעבר לטווח התקבלה');
+    for (const on of [false, true]) {
+      const h = createGame(MAP, { pro, fest: on }); const b = h.join('מארח'); h.act(b, { type: 'settings', impostors: 1, bots: 6, tasks: 5 }); h.act(b, { type: 'start' });
+      const crew = Object.values(JSON.parse(h.snapshot()).players).filter(p => p.tasks && p.tasks.length && p.role !== 'mole');
+      const has = p => p.tasks.some(x => MAP.TASKS[x.i].ev === 'fest');
+      if (on) ok(crew.every(has), 'חסרה משימת פסטיגל (pro=' + pro + ')'); else ok(!crew.some(has), 'משימת פסטיגל מחוץ לאירוע (pro=' + pro + ')');
+      ok(h.view(b).fest === on, 'דגל fest שגוי');
+    }
+  }
 });
 
 console.log(`\nסה"כ: ${pass} עברו, ${fail} נכשלו` + (fail ? ' – ' + failures.join(', ') : ''));
