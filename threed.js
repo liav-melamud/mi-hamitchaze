@@ -406,6 +406,9 @@
       A.anim(function (t) { for (var j = 0; j < lamps.length; j++) lamps[j].material.color.setHex(cols[(j + Math.floor(t / 500)) % 5]); });
       // כתמי אור נעים על הרצפה
       for (i = 0; i < 6; i++) (function (n) { var d = A.DISC(cx, Y + 250, 55, cols[n % 5], 1.9, 0.22); A.anim(function (t) { d.position.x = cx + Math.sin(t / 1300 + n * 1.1) * (W / 2 - 160); d.position.z = Y + 250 + Math.cos(t / 1700 + n) * 120; }); })(i);
+      // כיסא ומיקרופון בנקודת השירה (שם עומדים ולוחצים E)
+      var sg = null; for (var ti = 0; ti < MAP.TASKS.length; ti++) if (MAP.TASKS[ti].ev === 'sing') { sg = MAP.TASKS[ti]; break; }
+      if (sg) { A.C(sg.x, sg.y, 16, 4, 0x8a5a3a, 22); for (var lg = 0; lg < 4; lg++) A.C(sg.x + (lg % 2 ? 11 : -11), sg.y + (lg < 2 ? 11 : -11), 2, 22, 0x5a3a22, 0); A.B(sg.x - 16, sg.y - 20, 32, 3, 22, 0x8a5a3a, 22); A.C(sg.x + 34, sg.y, 1.6, 52, 0x333, 0); A.S(sg.x + 34, sg.y, 5, 0x222, 54, { metalness: 0.6 }); A.DISC(sg.x, sg.y, 34, 0xffd23f, 1.9, 0.3); }
       // רמקולים
       [X + 30, X + W - 70].forEach(function (x) { A.B(x, Y + 300, 40, 40, 70, 0x14141c, 0); A.C(x + 20, Y + 342, 11, 3, 0x2b2b38, 52); A.C(x + 20, Y + 342, 7, 3, 0x2b2b38, 24); });
       // קהל: גרמי מדרגות עם אנשים

@@ -275,7 +275,8 @@
   @keyframes sabflash { 50% { box-shadow: inset 0 0 40px rgba(255,0,0,.25); } }
   #mini .card { position: relative; overflow: hidden; }
   #mini.stagemini { background: transparent; pointer-events: none; align-items: flex-start; padding-top: 112px; }
-  #mini.stagemini .card { pointer-events: auto; width: min(580px, 94vw); max-width: 580px; background: rgba(10,12,24,.93); }
+  #mini.stagemini .card { pointer-events: auto; width: min(430px, 94vw); max-width: 430px; background: rgba(10,12,24,.93); }
+  #mini.stagemini.big .card { width: min(900px, 96vw); max-width: 900px; }
   #mini.stagemini #miniBg { display: none; }
   #miniBg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; pointer-events: none; }
   #mini .card > *:not(canvas) { position: relative; z-index: 1; }
@@ -2972,7 +2973,8 @@ function buildSing(b, tk) {
     + (vid ? `<iframe id="sgVid" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=iw&hl=iw" title="הסרטון הרשמי" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe><p class="sub" style="margin:4px 0"><a href="https://www.youtube.com/watch?v=${esc(vid)}" target="_blank" rel="noopener" style="color:#ff9f1c">▶ לא מתנגן? פתח ביוטיוב</a></p>` : '')
     + `<div class="bar big"><i id="sgBar"></i></div>
     <button id="sgBtn" class="primary" style="margin-top:8px;width:100%;height:60px;font-size:22px;touch-action:none;user-select:none">🎤 החזק ושיר עם הסרטון!</button>
-    <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="sgMic"> 🎙️ לשיר באמת, עם המיקרופון</label><p class="sub" id="sgMsg" style="margin:6px 0 0">שרו את כל השיר יחד עם הסרטון, עד הסוף. החזיקו את הכפתור כל עוד אתם שרים</p>`;
+    <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="sgMic"> 🎙️ לשיר באמת, עם המיקרופון</label><p class="sub" id="sgMsg" style="margin:6px 0 0">שרו את כל השיר יחד עם הסרטון, עד הסוף. החזיקו את הכפתור כל עוד אתם שרים</p><button id="sgBig" type="button" style="margin-top:6px">🔍 הגדל את הסרטון והכתוביות</button>`;
+  $('#sgBig').onclick = () => { const m = $('#mini'); m.classList.toggle('big'); $('#sgBig').textContent = m.classList.contains('big') ? '🔍 הקטן' : '🔍 הגדל את הסרטון והכתוביות'; };
   let held = false, mic = null, micLevel = 0, ac = null, stream = null;
   const btn = $('#sgBtn');
   const down = e => { e.preventDefault(); held = true; btn.style.filter = 'brightness(1.4)'; };
@@ -4862,6 +4864,7 @@ function drawStageDecor(r, t) { // במה ענקית כמו בהופעה: במה
   // קהל: שורות כיסאות
   c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(r.x + 10, ey + 22, r.w - 20, r.y + r.h - ey - 32);
   for (let row = 0; row < 4; row++) for (let x = r.x + 50 + (row % 2) * 24; x < r.x + r.w - 40; x += 48) { c.fillStyle = '#2d2238'; c.fillRect(x, ey + 60 + row * 70, 30, 24); c.fillStyle = ['#e9a26b', '#c47d4f', '#f0c8a0', '#8a5a3a'][(x / 48 + row) % 4 | 0]; c.beginPath(); c.arc(x + 15, ey + 54 + row * 70 + Math.sin(t / 500 + x) * 2, 9, 0, 7); c.fill(); }
+  { const st = MAP.TASKS.find(q => q.ev === 'sing'); if (st) { c.font = '34px serif'; c.textAlign = 'center'; c.fillText('🪑', st.x, st.y + 10); c.font = '26px serif'; c.fillText('🎤', st.x + 26, st.y - 6); } } // הכיסא והמיקרופון של השיר
   // קרני אור
   const cols = ['#ff4d6d', '#ffd23f', '#3aa0ff', '#a05cff', '#3ddc84'];
   for (let i = 0; i < 5; i++) { const x = r.x + 200 + i * ((r.w - 400) / 4), sw2 = Math.sin(t / 1000 + i * 1.4) * 110; c.globalAlpha = 0.10; c.fillStyle = cols[i]; c.beginPath(); c.moveTo(x - 8, sy + 160); c.lineTo(x + sw2 - 90, ey); c.lineTo(x + sw2 + 90, ey); c.lineTo(x + 8, sy + 160); c.closePath(); c.fill(); c.globalAlpha = 1; }
