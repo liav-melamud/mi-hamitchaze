@@ -1035,7 +1035,7 @@ function act(p, a) {
       p.cheerCd = now() + (big ? (a.kind === 'fire' ? 1.5 : 0.8) : 0.35); q.cheers = (q.cheers || 0) + pts; cheerEv = { id: q.id, n: q.cheers };
       break;
     }
-    case 'cancel': p.work = null; p.sabWork = null; break;
+    case 'cancel': p.work = null; p.sabWork = null; p.noAuto = now() + 20; break;
     case 'lobbyinfo': p.lobbySig = ''; p.sentMap = ''; break;
     case 'pet': { // חיית מחמד שהולכת אחרי הרחפן (נפתחת לפי ניצחונות)
       if (phase !== 'lobby') return;
@@ -2020,6 +2020,13 @@ function tick() {
     if (settings.mode === 6 && singQ.length > 1 && t - singAt > 80) { singQ.push(singQ.shift()); singAt = t; const nx = players[singQ[0]]; if (nx) toast(nx, '🎤 התור שלך לשיר!'); } // מי שנרדם מדלגים עליו, יחזור לסוף התור
     if (settings.mode === 6) { const sq = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); if (sq) { const q = sq.isBot ? 0.95 : (sq.singQ === undefined ? 0 : sq.singQ); sq.love = (sq.love || 0) + (q * 100 - (sq.love || 0)) * Math.min(1, dt * 0.35); } else list().forEach(o => { o.love = 0; });
     if (sq) list().forEach(o => { if (o.isBot && o.id !== sq.id && Math.random() < dt * 0.5 * (sq.isBot ? 0.9 : Math.pow(sq.singQ || 0, 2))) { sq.cheers = (sq.cheers || 0) + 1; cheerEv = { id: sq.id, n: sq.cheers }; } }); }
+    if (settings.mode === 6 && singQ.length) { // מגיע התור שלך ועמדת על הבמה: מתחילים לשיר אוטומטית, בלי ללחוץ על כלום
+      const hp = players[singQ[0]], si = singIdx();
+      if (hp && !hp.isBot && hp.alive && !hp.work && (hp.noAuto || 0) < now() && si >= 0 && dist(hp, MAP.TASKS[si]) < 130) {
+        const tref = hp.tasks.find(x => x.i === si && !x.done);
+        if (tref) { const a0 = FEST_ACTS[hp.act == null ? 0 : hp.act]; list().forEach(q => { if (q.id !== hp.id) toast(q, `🎶 ${nm(hp)} עלה/תה לבמה ושר/ה "${a0[2]}"`); }); hp.singQ = 0; hp.love = 0; hp.work = { ref: tref, t: 0, mini: isMini(tref.i) }; }
+      }
+    }
     sabCd = Math.max(0, sabCd - dt);
     bodies = bodies.filter(b => !b.decayAt || b.decayAt > t);
     if (bananas.length) bananas = bananas.filter(b => b.until > t);

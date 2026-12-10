@@ -274,6 +274,9 @@
   #sabFlash { position: fixed; inset: 0; z-index: 11; pointer-events: none; box-shadow: inset 0 0 140px rgba(255,0,0,.6); animation: sabflash 1s infinite; }
   @keyframes sabflash { 50% { box-shadow: inset 0 0 40px rgba(255,0,0,.25); } }
   #mini .card { position: relative; overflow: hidden; }
+  #mini.stagemini { background: transparent; pointer-events: none; align-items: flex-start; padding-top: 112px; }
+  #mini.stagemini .card { pointer-events: auto; width: min(580px, 94vw); max-width: 580px; background: rgba(10,12,24,.93); }
+  #mini.stagemini #miniBg { display: none; }
   #miniBg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; pointer-events: none; }
   #mini .card > *:not(canvas) { position: relative; z-index: 1; }
   .simon { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 260px; margin: 14px auto; }
@@ -2448,6 +2451,7 @@ function buildRound() {
   const tk = ++miniToken;
   miniKeyHook = null;
   $('#miniTitle').textContent = miniCur.title + (miniCur.rounds > 1 ? ` (${miniCur.round}/${miniCur.rounds})` : '');
+  $('#mini').classList.toggle('stagemini', miniCur.kind === 'sing'); // שירה: חלון קטן למעלה, והבמה נשארת גלויה
   show('#mini', true);
   (MINI_BUILD[miniCur.kind] || buildCode)($('#miniBody'), tk);
 }
