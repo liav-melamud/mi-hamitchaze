@@ -2984,13 +2984,15 @@ function buildSing(b, tk) {
     } catch (err) { e.target.checked = false; $('#sgMsg').textContent = 'אין גישה למיקרופון – אפשר להחזיק את הכפתור'; }
   };
   const stopAll = () => { window.removeEventListener('pointerup', up); if (stream) stream.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} };
-  let t0 = performance.now(), sung = 0, last = 0;
+  let t0 = performance.now(), sung = 0, last = 0, lastQ = 0; const win = [];
   const loop = now => {
     if (!alive(tk)) { stopAll(); return; }
     if (mic) { mic.an.getByteTimeDomainData(mic.buf); let m = 0; for (const v of mic.buf) m = Math.max(m, Math.abs(v - 128)); micLevel = m / 128; }
     const singing = held || micLevel > 0.12, dt = Math.min(60, now - (last || now)); last = now;
     const t = now - t0; if (singing) sung += dt;
     $('#sgBar').style.width = Math.min(100, t / DUR * 100) + '%';
+    win.push([now, mic ? Math.max(held ? 1 : 0, Math.min(1, micLevel / 0.4)) : (held ? 1 : 0)]); while (win.length && now - win[0][0] > 2500) win.shift();
+    if (now - lastQ > 500) { lastQ = now; api({ type: 'singq', q: win.length ? win.reduce((a, x) => a + x[1], 0) / win.length : 0 }); } // הקהל מגיב רק לשירה האמיתית שלך
     if (t >= DUR) {
       const score = Math.round(Math.min(1, sung / DUR / 0.9) * 100);
       stopAll(); $('#sgMsg').textContent = '⭐ הציון שלך: ' + score; miniDone(score); return;
@@ -3056,7 +3058,7 @@ function renderLove(s) {
   show('#cheerHeart', !!n && !mine && !!n.pro); show('#cheerFire', !!n && !mine && !!n.pro);
   if (!n) { lastCheers = 0; lastSingId = ''; return; }
   if (n.id !== lastSingId) { lastSingId = n.id; lastCheers = 0; }
-  const lv = Math.min(100, Math.round(n.cheers * 3.4)), lab = lv >= 90 ? '🤩 הקהל משתגע!' : lv >= 60 ? '😍 הקהל אוהב' : lv >= 30 ? '🙂 הקהל מתחמם' : '😐 הקהל מחכה להתלהב';
+  const lv = Math.min(100, n.love || 0), lab = lv >= 90 ? '🤩 הקהל משתגע!' : lv >= 60 ? '😍 הקהל אוהב' : lv >= 30 ? '🙂 הקהל מתחמם' : '😐 הקהל מחכה להתלהב';
   $('#loveTxt').textContent = `💗 מד אהבה – ${n.name}: ${lab} (${n.cheers} 👏)`; $('#loveFill').style.width = lv + '%';
   if (n.cheers > lastCheers) { clapSound(n.cheers - lastCheers); if (n.cheers - lastCheers >= 2) emojiRain(['💖', '👏', '🔥'], 8); }
   lastCheers = n.cheers;

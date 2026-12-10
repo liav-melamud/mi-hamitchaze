@@ -907,7 +907,7 @@ function act(p, a) {
       }
       if (task && settings.mode === 6 && MAP.TASKS[task.ref.i].ev === 'sing' && singQ[0] !== p.id) { const k = singQ.indexOf(p.id), cur = players[singQ[0]]; return toast(p, `🎤 עכשיו שר/ה ${cur ? nm(cur) : '…'} – חכו לתור שלכם (${k > 0 ? 'עוד ' + k + ' לפניכם' : ''})`); }
       if (task && settings.mode === 6 && MAP.TASKS[task.ref.i].ev === 'sing') { const a0 = FEST_ACTS[p.act == null ? 0 : p.act]; list().forEach(q => { if (q.id !== p.id) toast(q, `🎶 ${nm(p)} עלה/תה לבמה ושר/ה "${a0[2]}"`); }); }
-      if (task) { p.work = { ref: task.ref, t: 0, mini: isMini(task.ref.i) }; return; }
+      if (task) { if (settings.mode === 6) { p.singQ = 0; p.love = 0; } p.work = { ref: task.ref, t: 0, mini: isMini(task.ref.i) }; return; }
       // כיסא האבטחה: צופים במצלמות. תזוזה או לחיצה נוספת מסיימות את הצפייה
       if (p.alive && dist(p, MAP.CAM_CONSOLE) < 80) { p.cam = !p.cam; p.work = null; return; }
       if (p.alive && dist(p, MAP.BUTTON) < 80) {
@@ -1020,6 +1020,11 @@ function act(p, a) {
       if (phase !== 'play' || !p.work || !p.work.mini || p.work.ref.i !== Number(a.i) || p.work.t < 1.5) return; // משימה היא סיבוב אחד, בכל אורך משימות
       if (a.score !== undefined) p.pendScore = Math.max(0, Math.min(100, Math.round(Number(a.score) || 0)));
       const r = p.work.ref; p.work = null; completeTask(p, r);
+      break;
+    }
+    case 'singq': { // איכות השירה של השחקן בזמן אמת (0-1), נמדדת בדפדפן לפי כמה הוא באמת שר
+      if (phase !== 'play' || settings.mode !== 6 || !p.work) return;
+      p.singQ = Math.max(0, Math.min(1, Number(a.q) || 0));
       break;
     }
     case 'cheer': { // הופעת פסטיגל: מריעים למי ששר על הבמה
@@ -2013,7 +2018,8 @@ function tick() {
     if (finalPhase() && !hideFinalSaid) { hideFinalSaid = true; toastAll('⚡ 30 שניות אחרונות! המחפש מהיר מתמיד ורואה איפה כל אחד!'); }
     if (settings.mode === 2) { checkWin(); if (phase === 'play' && now() > raceChaosAt) { raceChaosAt = now() + 28 + Math.random() * 14; closeDoors(pick(Object.keys(MAP.ROOMS))); } }
     if (settings.mode === 6 && singQ.length > 1 && t - singAt > 80) { singQ.push(singQ.shift()); singAt = t; const nx = players[singQ[0]]; if (nx) toast(nx, '🎤 התור שלך לשיר!'); } // מי שנרדם מדלגים עליו, יחזור לסוף התור
-    if (settings.mode === 6) { const sq = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); if (sq) list().forEach(o => { if (o.isBot && o.id !== sq.id && Math.random() < dt * 0.45) { sq.cheers = (sq.cheers || 0) + 1; cheerEv = { id: sq.id, n: sq.cheers }; } }); }
+    if (settings.mode === 6) { const sq = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); if (sq) { const q = sq.isBot ? 0.95 : (sq.singQ === undefined ? 0 : sq.singQ); sq.love = (sq.love || 0) + (q * 100 - (sq.love || 0)) * Math.min(1, dt * 0.35); } else list().forEach(o => { o.love = 0; });
+    if (sq) list().forEach(o => { if (o.isBot && o.id !== sq.id && Math.random() < dt * 0.5 * (sq.isBot ? 0.9 : Math.pow(sq.singQ || 0, 2))) { sq.cheers = (sq.cheers || 0) + 1; cheerEv = { id: sq.id, n: sq.cheers }; } }); }
     sabCd = Math.max(0, sabCd - dt);
     bodies = bodies.filter(b => !b.decayAt || b.decayAt > t);
     if (bananas.length) bananas = bananas.filter(b => b.until > t);
@@ -2269,7 +2275,7 @@ function viewFor(v) {
     traps: tplOf(v.role) === 'trapper' ? traps.filter(tr => tr.by === v.id).map(tr => ({ x: tr.x, y: tr.y })) : [],
     radar: v.radarUntil > t && v.alive ? list().filter(o => o.id !== v.id && o.alive && !o.spectator).map(o => ({ x: Math.round(o.x), y: Math.round(o.y) })) : [],
     bodies: bodies.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), color: COLORS[b.color].c, rot: b.decayAt ? 1 : 0 })),
-    sing: settings.mode === 6 && phase === 'play' ? { cur: players[singQ[0]] ? nm(players[singQ[0]]) : '', pos: singQ.indexOf(v.id), left: singQ.length, now: (() => { const q = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); return q ? { vid: FEST_ACTS[q.act == null ? 0 : q.act][3], pro: !!opts.pro, cheers: q.cheers || 0, id: q.id, name: nm(q), bot: !!q.isBot, song: FEST_ACTS[q.act == null ? 0 : q.act][2], act: q.act == null ? 0 : q.act, t: Math.round(q.work.t) } : null; })() } : null,
+    sing: settings.mode === 6 && phase === 'play' ? { cur: players[singQ[0]] ? nm(players[singQ[0]]) : '', pos: singQ.indexOf(v.id), left: singQ.length, now: (() => { const q = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); return q ? { love: Math.round(q.love || 0), vid: FEST_ACTS[q.act == null ? 0 : q.act][3], pro: !!opts.pro, cheers: q.cheers || 0, id: q.id, name: nm(q), bot: !!q.isBot, song: FEST_ACTS[q.act == null ? 0 : q.act][2], act: q.act == null ? 0 : q.act, t: Math.round(q.work.t) } : null; })() } : null,
     songs: festOn() ? FEST_ACTS.map(x => [x[0], x[1], x[2]]) : null, wantSong: Number.isInteger(v.wantAct) ? v.wantAct : -1,
     hanuk: hanukOn(), fest: festOn(), candles: settings.mode === 5 && phase !== 'lobby' ? candleIdx().map(i => ({ i, lit: !!candleLit[i] })) : null,
     miracles: miracles.filter(m => m.until > t).map(m => ({ x: m.x, y: m.y, left: Math.round(m.until - t) })),
