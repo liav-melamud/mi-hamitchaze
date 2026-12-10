@@ -3035,7 +3035,8 @@ function singVoice(s) {
   let tv = document.getElementById('botTV');
   if (id && n.vid) {
     if (!tv) { tv = document.createElement('div'); tv.id = 'botTV'; tv.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:122px;z-index:45;width:min(580px,94vw);box-shadow:0 8px 30px rgba(0,0,0,.6);background:#000;border:2px solid #ff6bd6;border-radius:12px;overflow:hidden'; document.body.appendChild(tv); }
-    if (tv.dataset.id !== id) { tv.dataset.id = id; tv.innerHTML = `<div style="font:700 13px Rubik,Arial;padding:4px 8px;background:#2a1646;color:#fff">🎤 ${esc(n.name)} שר/ה "${esc(n.song)}"</div><iframe src="https://www.youtube-nocookie.com/embed/${n.vid}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=iw&hl=iw" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;display:block"></iframe>`; }
+    if (tv.dataset.id !== id) { tv.dataset.id = id; tv.innerHTML = `<div style="font:700 13px Rubik,Arial;padding:4px 8px;background:#2a1646;color:#fff;display:flex;justify-content:space-between;align-items:center"><span>🎤 ${esc(n.name)} שר/ה "${esc(n.song)}"</span><button id="tvSize" type="button" style="font-size:13px;padding:2px 10px">🔍 הגדל</button></div><iframe src="https://www.youtube-nocookie.com/embed/${n.vid}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=iw&hl=iw" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;display:block"></iframe>`; }
+    const bt = tv.querySelector('#tvSize'); if (bt) bt.onclick = () => { const k = ((+tv.dataset.sz || 0) + 1) % 3; tv.dataset.sz = k; tv.style.width = ['min(580px,94vw)', 'min(900px,96vw)', '96vw'][k]; tv.style.top = k === 2 ? '70px' : '122px'; bt.textContent = k === 2 ? '🔍 הקטן' : '🔍 הגדל'; };
   } else if (tv) tv.remove();
 }
 
