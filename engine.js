@@ -236,6 +236,7 @@ let camsOffUntil = 0, camsCd = 0; const CAMS_OFF = 25, CAMS_CD = 45; // שיבו
 let noises = []; // רעשים מזויפים של הרעשן
 let noiseSeq = 0;
 let posHist = [], killLog = [], histT = 0; // לשומר הזמן: איפה כולם היו בשניות האחרונות, ומי חוסל מתי
+let cheerEv = null;
 let singQ = [], singAt = 0; // הופעת פסטיגל: התור לשיר
 let hideEndAt = 0, noImpGame = false; // מחבואים: מתי נגמר הזמן; הפתעה: האם אין מתחזה בכלל
 let tour = null, endAwarded = false;   // טורניר: ניקוד מצטבר בין סיבובים
@@ -427,7 +428,8 @@ function startGame(by) {
     p.stats = { tasks: 0, kills: 0, goodVotes: 0, badVotes: 0, reports: 0 }; p.photos = []; p.notes = []; p.noteMeta = []; p.photoCd = 0; p.investCd = 0; p.guardCd = 0; p.guardedBy = null; p.vanishUntil = 0; p.vanishCd = 0; p.hauntDoorCd = 10; p.darkCd = 10; p.dragCd = 0; p.drag = null; p.nearKill = 0; p.bananaCd = 8; p.fakeCd = 25; p.slip = null; p.hideVents = 0; p.hiding = null; p.hideSince = 0; p.hideCd = 0; p.ward = null; p.wardSwap = true; p.wardDied = null; p.rewindUsed = false; p.noiseCd = 15; p.modCd = 0; p.modUsed = 0; p.sprintUntil = 0; p.radarUntil = 0; p.luckUsed = false; p.poisonAt = 0; p.poisonBy = null; p.eaten = 0;
     if (team(p) === 'crew') {
       if (settings.mode === 5) { p.tasks = candleIdx().map(i => ({ i, done: false })); }
-      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); addFest(p); addSing(p); }
+      else if (settings.mode === 6) { p.tasks = []; addSing(p); } // הופעת פסטיגל: רק לשיר, בלי משימות
+      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); addFest(p); }
       taskTotal += p.tasks.length;
     } else if (p.role === 'singer' && singIdx() >= 0) p.tasks = [{ i: singIdx(), done: false }];
     else if (p.role === 'mole') p.tasks = shuffle(settings.mode === 5 ? candleIdx() : taskPool()).slice(0, tasksEach).map(i => ({ i, done: false })); // משימות מזויפות
@@ -435,7 +437,7 @@ function startGame(by) {
   });
   { // הופעת פסטיגל: דמות ושיר לכל אחד (בלי כפילויות כל עוד יש מספיק)
     const acts = shuffle(FEST_ACTS.map((_, i) => i)); let k = 0;
-    all.forEach(p => { p.act = null; p.sung = 0; if (settings.mode === 6 || p.role === 'singer') { p.act = acts[k++ % acts.length]; const a = FEST_ACTS[p.act]; toast(p, `🎭 קיבלת את השיר "${a[2]}" של ${a[1]} ${a[0]}!` + (p.role === 'singer' || team(p) === 'crew' ? ' – עלה לבמה (🎤 שיר על הבמה) ושיר!' : ' – בתור מתחזה תעמיד פנים שאתה שר… ותחסל בשקט 😈')); } });
+    all.forEach(p => { p.act = null; p.sung = 0; p.cheers = 0; p.score = undefined; if (settings.mode === 6 || p.role === 'singer') { p.act = acts[k++ % acts.length]; const a = FEST_ACTS[p.act]; toast(p, `🎭 קיבלת את השיר "${a[2]}" של ${a[1]} ${a[0]}!` + (p.role === 'singer' || team(p) === 'crew' ? ' – עלה לבמה (🎤 שיר על הבמה) ושיר!' : ' – בתור מתחזה תעמיד פנים שאתה שר… ותחסל בשקט 😈')); } });
     if (settings.mode === 6) ev('start', '🎤 הופעת פסטיגל: כל שחקן עולה לבמה ושר את השיר שלו');
   }
   if (settings.mode === 5) taskTotal = candleIdx().length; // שמונה נרות: היעד הוא שמונה, לא סכום המשימות של כולם
@@ -503,7 +505,7 @@ function checkWin() {
   const imps = alive.filter(p => team(p) === 'imp').length;
   const crew = alive.filter(p => team(p) === 'crew' || team(p) === 'jester').length;
   let w = null;
-  if (noImpGame) { if (taskTotal > 0 && taskDone >= taskTotal) w = settings.mode === 6 ? { team: 'crew', reason: '🎤 כולם שרו על הבמה – הפסטיגל הצליח!' } : { team: 'crew', reason: '😄 לא היה מתחזה בכלל! השלמתם את המשימות בלי להדיח אף אחד – כולם ניצחו', surprise: true }; }
+  if (noImpGame) { if (taskTotal > 0 && taskDone >= taskTotal) w = settings.mode === 6 ? { team: 'crew', reason: (() => { const sc = list().filter(q => q.score !== undefined).sort((x, y) => y.score - x.score); return '🎤 כולם שרו על הבמה – הפסטיגל הצליח!' + (sc.length ? ' 🏆 הכוכב: ' + sc.slice(0, 3).map(q => nm(q) + ' (' + q.score + ')').join(', ') : ''); })() } : { team: 'crew', reason: '😄 לא היה מתחזה בכלל! השלמתם את המשימות בלי להדיח אף אחד – כולם ניצחו', surprise: true }; }
   else if (imps === 0) w = { team: 'crew', reason: 'כל המתחזים הודחו!' };
   else if (taskTotal > 0 && taskDone >= taskTotal) w = { team: 'crew', reason: settings.mode === 5 ? '🕎 כל שמונת הנרות דולקים – חג אורים שמח!' : 'הצוות השלים את כל המשימות!' };
   else if (imps >= crew) w = { team: 'imp', reason: 'המתחזים השתלטו על התחנה!' };
@@ -567,9 +569,15 @@ function blowCandle(p, i) {
 function completeTask(p, t) {
   if (MAP.TASKS[t.i].ev === 'sing') { // שיר על הבמה
     const a = FEST_ACTS[p.act == null ? 0 : p.act], rm = roomOf(t.i);
-    if (settings.mode === 6) { singQ = singQ.filter(id => id !== p.id); singAt = now(); const nx = players[singQ[0]]; if (nx) { toast(nx, '🎤 התור שלך! עלה לבמה ושיר'); list().forEach(q => { if (q.id !== nx.id) toast(q, '⏭️ התור של ' + nm(nx) + ' לשיר'); }); } }
+    if (settings.mode === 6) {
+      p.score = p.isBot ? 100 : Math.round((p.pendScore === undefined ? 70 : p.pendScore) * 0.7 + Math.min(30, p.cheers || 0)); singQ = singQ.filter(id => id !== p.id); singAt = now();
+      list().forEach(q => toast(q, `⭐ ${nm(p)} קיבל/ה ${p.score} נקודות על "${a[2]}" (👏 ${p.cheers || 0} מחיאות)`));
+      ev('sing', `🎤 ${nm(p)} (${a[1]}) שר/ה "${a[2]}" – ציון ${p.score}`);
+      const nx = players[singQ[0]]; if (nx) { toast(nx, '🎤 התור שלך! עלה לבמה ושיר'); list().forEach(q => { if (q.id !== nx.id) toast(q, '⏭️ התור של ' + nm(nx) + ' – עולה לבמה'); }); }
+    } else {
     ev('sing', `🎤 ${nm(p)} (${a[1]}) שר/ה "${a[2]}" על הבמה`);
     list().forEach(q => { if (q.id !== p.id && q.alive && !q.spectator) toast(q, `🎶 ${nm(p)} שר/ה "${a[2]}" על הבמה ב${rm}!`); });
+    }
     if (p.role === 'singer') { // הזמר: לא נגמרת המשימה, צריך 3 שירים
       p.sung = (p.sung || 0) + 1; t.done = false; p.stats.tasks++;
       toast(p, `🎙️ הקהל מתלהב! שרת ${p.sung}/3`);
@@ -896,6 +904,7 @@ function act(p, a) {
         if (idx >= 0) { p.sabWork = { i: idx, t: 0 }; p.work = null; return; }
       }
       if (task && settings.mode === 6 && MAP.TASKS[task.ref.i].ev === 'sing' && singQ[0] !== p.id) { const k = singQ.indexOf(p.id), cur = players[singQ[0]]; return toast(p, `🎤 עכשיו שר/ה ${cur ? nm(cur) : '…'} – חכו לתור שלכם (${k > 0 ? 'עוד ' + k + ' לפניכם' : ''})`); }
+      if (task && settings.mode === 6 && MAP.TASKS[task.ref.i].ev === 'sing') { const a0 = FEST_ACTS[p.act == null ? 0 : p.act]; list().forEach(q => { if (q.id !== p.id) toast(q, `🎶 ${nm(p)} עלה/תה לבמה ושר/ה "${a0[2]}"`); }); }
       if (task) { p.work = { ref: task.ref, t: 0, mini: isMini(task.ref.i) }; return; }
       // כיסא האבטחה: צופים במצלמות. תזוזה או לחיצה נוספת מסיימות את הצפייה
       if (p.alive && dist(p, MAP.CAM_CONSOLE) < 80) { p.cam = !p.cam; p.work = null; return; }
@@ -1007,7 +1016,16 @@ function act(p, a) {
     }
     case 'finish': {
       if (phase !== 'play' || !p.work || !p.work.mini || p.work.ref.i !== Number(a.i) || p.work.t < 1.5) return; // משימה היא סיבוב אחד, בכל אורך משימות
+      if (a.score !== undefined) p.pendScore = Math.max(0, Math.min(100, Math.round(Number(a.score) || 0)));
       const r = p.work.ref; p.work = null; completeTask(p, r);
+      break;
+    }
+    case 'cheer': { // הופעת פסטיגל: מריעים למי ששר על הבמה
+      if (phase !== 'play' || settings.mode !== 6 || (p.cheerCd || 0) > now()) return;
+      const q = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing');
+      if (!q || q.id === p.id) return;
+      const big = opts.pro && (a.kind === 'heart' || a.kind === 'fire'), pts = big ? (a.kind === 'fire' ? 3 : 2) : 1; // בפרו: לבבות ולהבות נותנים יותר
+      p.cheerCd = now() + (big ? (a.kind === 'fire' ? 1.5 : 0.8) : 0.35); q.cheers = (q.cheers || 0) + pts; cheerEv = { id: q.id, n: q.cheers };
       break;
     }
     case 'cancel': p.work = null; p.sabWork = null; break;
@@ -1293,7 +1311,8 @@ function replan(p) {
 function botGoal(p) {
   const todo = p.tasks.filter(x => !x.done && !(settings.mode === 6 && MAP.TASKS[x.i].ev === 'sing' && singQ[0] !== p.id));
   let target;
-  if (team(p) === 'crew' && todo.length) {
+  if (settings.mode === 6 && !todo.length && MAP.ROOMS.L) { const L = MAP.ROOMS.L; target = { x: L.x + 40 + Math.random() * (L.w - 80), y: L.y + 50 + Math.random() * (L.h - 100), room: 'L' }; } // הופעת פסטיגל: מחכים לתור מאחורי הקלעים
+  else if (team(p) === 'crew' && todo.length) {
     // כמו שחקן אמיתי: בדרך כלל המשימה הקרובה, לפעמים אחרת
     const byDist = todo.slice().sort((x, y) => dist(p, MAP.TASKS[x.i]) - dist(p, MAP.TASKS[y.i]));
     const tk = Math.random() < (settings.botLevel === 1 ? 0.4 : 0.75) ? byDist[0] : pick(todo); target = { ...MAP.TASKS[tk.i], ref: tk };
@@ -1987,6 +2006,7 @@ function tick() {
     if (finalPhase() && !hideFinalSaid) { hideFinalSaid = true; toastAll('⚡ 30 שניות אחרונות! המחפש מהיר מתמיד ורואה איפה כל אחד!'); }
     if (settings.mode === 2) { checkWin(); if (phase === 'play' && now() > raceChaosAt) { raceChaosAt = now() + 28 + Math.random() * 14; closeDoors(pick(Object.keys(MAP.ROOMS))); } }
     if (settings.mode === 6 && singQ.length > 1 && t - singAt > 80) { singQ.push(singQ.shift()); singAt = t; const nx = players[singQ[0]]; if (nx) toast(nx, '🎤 התור שלך לשיר!'); } // מי שנרדם מדלגים עליו, יחזור לסוף התור
+    if (settings.mode === 6) { const sq = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); if (sq) list().forEach(o => { if (o.isBot && o.id !== sq.id && Math.random() < dt * 0.45) { sq.cheers = (sq.cheers || 0) + 1; cheerEv = { id: sq.id, n: sq.cheers }; } }); }
     sabCd = Math.max(0, sabCd - dt);
     bodies = bodies.filter(b => !b.decayAt || b.decayAt > t);
     if (bananas.length) bananas = bananas.filter(b => b.until > t);
@@ -2113,7 +2133,7 @@ function tick() {
           if (p.isBot && p.work.wait > 14) { p.work = null; p.bot.wait = 1; }
         } else {
           p.work.t += dt * (tplOf(p.role) === 'taskmaster' ? 2 : 1);
-          if ((!p.work.mini || p.isBot) && p.work.t >= (p.isBot && p.work.mini ? botTaskTime() : taskTime(p.work.ref.i))) { const r = p.work.ref; p.work = null; completeTask(p, r); if (phase !== 'play') break; }
+          if ((!p.work.mini || p.isBot) && p.work.t >= (p.isBot && settings.mode === 6 && MAP.TASKS[p.work.ref.i].ev === 'sing' ? 24 : p.isBot && p.work.mini ? botTaskTime() : taskTime(p.work.ref.i))) { const r = p.work.ref; p.work = null; completeTask(p, r); if (phase !== 'play') break; }
         }
       }
     }
@@ -2213,8 +2233,8 @@ function viewFor(v) {
     ps.push(o);
   }
   const me = {
-    id: v.id, alive: v.alive, spec: !!v.spectator, role: v.role ? ROLES[v.role].name : null, roleKey: v.role,
-    team: v.role ? team(v) : null, desc: v.role ? roleDesc(v.role) : '',
+    id: v.id, alive: v.alive, spec: !!v.spectator, role: v.role ? (settings.mode === 6 ? 'כוכב פסטיגל' : ROLES[v.role].name) : null, roleKey: v.role,
+    team: v.role ? team(v) : null, desc: v.role ? (settings.mode === 6 ? 'אתם כוכבי הפסטיגל! כל אחד שר את השיר שלו על הבמה בתורו. מי שמחכה מאחורי הקלעים מריע (C) לשחקן שעל הבמה – מחיאות הכפיים מוסיפות נקודות. אין מתחזים ואין משימות, רק שירה.' : roleDesc(v.role)) : '',
     tasks: v.tasks.map(x => ({ name: MAP.TASKS[x.i].name, i: x.i, done: x.done })),
     killCd: Math.ceil(v.killCd), shiftCd: Math.ceil(v.shiftCd), shifted: !!v.shapeAs, gaCd: Math.ceil(v.gaCd),
     tpl: tplOf(v.role),
@@ -2242,7 +2262,7 @@ function viewFor(v) {
     traps: tplOf(v.role) === 'trapper' ? traps.filter(tr => tr.by === v.id).map(tr => ({ x: tr.x, y: tr.y })) : [],
     radar: v.radarUntil > t && v.alive ? list().filter(o => o.id !== v.id && o.alive && !o.spectator).map(o => ({ x: Math.round(o.x), y: Math.round(o.y) })) : [],
     bodies: bodies.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), color: COLORS[b.color].c, rot: b.decayAt ? 1 : 0 })),
-    sing: settings.mode === 6 && phase === 'play' ? { cur: players[singQ[0]] ? nm(players[singQ[0]]) : '', pos: singQ.indexOf(v.id), left: singQ.length } : null,
+    sing: settings.mode === 6 && phase === 'play' ? { cur: players[singQ[0]] ? nm(players[singQ[0]]) : '', pos: singQ.indexOf(v.id), left: singQ.length, now: (() => { const q = list().find(o => o.work && MAP.TASKS[o.work.ref.i] && MAP.TASKS[o.work.ref.i].ev === 'sing'); return q ? { pro: !!opts.pro, cheers: q.cheers || 0, id: q.id, name: nm(q), bot: !!q.isBot, song: FEST_ACTS[q.act == null ? 0 : q.act][2], act: q.act == null ? 0 : q.act, t: Math.round(q.work.t) } : null; })() } : null,
     hanuk: hanukOn(), fest: festOn(), candles: settings.mode === 5 && phase !== 'lobby' ? candleIdx().map(i => ({ i, lit: !!candleLit[i] })) : null,
     miracles: miracles.filter(m => m.until > t).map(m => ({ x: m.x, y: m.y, left: Math.round(m.until - t) })),
     tasks: settings.mode === 2 ? { done: v.stats ? v.stats.tasks : 0, total: settings.raceGoal } : { done: taskDone, total: taskTotal },
@@ -2263,7 +2283,7 @@ function viewFor(v) {
     darkRooms: Object.keys(darkRooms).filter(r => darkRooms[r] > t),
     doorCool: Object.fromEntries(Object.keys(doorCool).filter(r => doorCool[r] > now() && !(doorsUntil[r] > now())).map(r => [r, Math.ceil(doorCool[r] - now())])),
     toast: v.toast.splice(0),
-    roster: list().map(p => ({ act: p.act != null ? { ic: FEST_ACTS[p.act][0], name: FEST_ACTS[p.act][1], song: FEST_ACTS[p.act][2] } : null, id: p.id, name: p.name, color: COLORS[p.color].c, alive: p.alive, spec: !!p.spectator, bot: p.isBot, colorIdx: p.color, hat: p.hat, pet: p.pet || 0, title: p.title || '' })),
+    roster: list().map(p => ({ score: p.score === undefined ? null : p.score, act: p.act != null ? { ic: FEST_ACTS[p.act][0], name: FEST_ACTS[p.act][1], song: FEST_ACTS[p.act][2] } : null, id: p.id, name: p.name, color: COLORS[p.color].c, alive: p.alive, spec: !!p.spectator, bot: p.isBot, colorIdx: p.color, hat: p.hat, pet: p.pet || 0, title: p.title || '' })),
     chat,
     near: phase === 'play' ? nearTalk.filter(e => now() - e.t < 6 && e.from !== v.id && Math.hypot(e.x - v.x, e.y - v.y) < HEAR_R).map(e => ({ id: e.id, from: e.from, name: e.name, text: e.text })) : [],
   };

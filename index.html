@@ -487,6 +487,8 @@
 
 <div id="hud" class="hidden">
   <div id="raceBoard" class="hidden"></div>
+  <div id="loveMeter" class="hidden" style="position:fixed;left:50%;transform:translateX(-50%);top:62px;z-index:40;background:rgba(10,12,24,.82);border:2px solid #ff6bd6;border-radius:14px;padding:6px 14px;text-align:center;min-width:240px"><div id="loveTxt" style="font-weight:800;font-size:14px"></div><div class="bar big"><i id="loveFill" style="background:linear-gradient(90deg,#ff6bd6,#ffd166)"></i></div></div>
+  <div id="cheerRow" class="hidden" style="position:fixed;left:12px;bottom:84px;z-index:40;display:flex;gap:8px"><button id="cheerBtn" class="primary" style="font-size:20px;height:54px">👏 הריעו (C)</button><button id="cheerHeart" class="hidden" style="font-size:20px;height:54px">💖</button><button id="cheerFire" class="hidden" style="font-size:20px;height:54px">🔥</button></div>
   <div id="taskbar">משימות הצוות <span id="tasktxt"></span><div class="bar"><i id="taskfill"></i></div></div>
   <div id="rolecard"><div id="rolename"></div><div id="roledesc"></div><ul id="tasklist"></ul></div>
   <div id="topleft">
@@ -1455,7 +1457,7 @@ function onState(s) {
     const d = disp[p.id];
     if (!d || Math.hypot(d.x - p.x, d.y - p.y) > 300) disp[p.id] = { x: p.x, y: p.y };
   }
-  buzzState(s);
+  buzzState(s); try { singVoice(s); renderLove(s); } catch (e) {}
   keepAwake();
   if (s.phase !== lastPhase) {
     if (s.phase === 'play') { $('#chatIn').blur(); for (const p of s.players) disp[p.id] = { x: p.x, y: p.y }; vitalsOpen = false; }
@@ -1847,10 +1849,11 @@ function renderHud(s) {
   const extra = me.team === 'mole' ? '<li>🕵️ אתה השתול. המתחזים: ' + (mates.map(p => esc(p.realName || p.name)).join(', ') || '—') + '. הם לא יודעים שאתה איתם! המשימות שלך רק להסוואה.</li>'
     : me.ward ? '<li>🫂 אתה שומר על: <b>' + esc(me.ward.name) + '</b>' + (me.ward.alive ? '' : ' 💀 (חוסל ב' + esc(me.ward.died || '?') + ')') + (me.ward.swap ? ' · אפשר להחליף פעם אחת (U)' : '') + '</li>'
     : me.roleKey === 'timekeeper' ? '<li>⏪ ' + (me.rewindUsed ? 'כבר השתמשת בהחזרת הזמן' : 'החזרת זמן אחת זמינה (Y) – שמור אותה לרגע הנכון!') + '</li>' : '';
-  $('#tasklist').innerHTML = me.team === 'jester' && me.roleKey !== 'jester' ? jestLike(me) : me.team === 'jester' ? '<li>🤡 גרום להם להדיח אותך בישיבה – ואז אתה מנצח!</li><li>🕳️ קפוץ לפתחים כשרואים אותך · 🍌 בננה (K): מי שמחליק חושד בך · 🎈 גופה מזויפת (T): נראית אמיתית לגמרי</li><li>אל תמות: אם מחסלים אותך, הפסדת.</li>' : me.team === 'imp'
+  $('#tasklist').innerHTML = s.settings.mode === 6 ? (me.act ? '<li>🎤 השיר שלך: ' + esc(me.act.song) + ' – ' + esc(me.act.name) + '</li>' : '') + '<li>' + (me.tasks.some(t => t.done) ? '✔ שרת! עכשיו תריעו לאחרים (C)' : 'חכו לתור שלכם מאחורי הקלעים, ואז עלו לבמה (E)') + '</li>' : me.team === 'jester' && me.roleKey !== 'jester' ? jestLike(me) : me.team === 'jester' ? '<li>🤡 גרום להם להדיח אותך בישיבה – ואז אתה מנצח!</li><li>🕳️ קפוץ לפתחים כשרואים אותך · 🍌 בננה (K): מי שמחליק חושד בך · 🎈 גופה מזויפת (T): נראית אמיתית לגמרי</li><li>אל תמות: אם מחסלים אותך, הפסדת.</li>' : me.team === 'imp'
     ? '<li>חסל את אנשי הצוות או השווה את מספרם.</li>' + (mates.length ? '<li>שותפים: ' + mates.map(p => esc(p.realName || p.name)).join(', ') + '</li>' : '')
     : extra + me.tasks.map(t => `<li class="${t.done ? 'done' : ''}">${esc(t.name)}</li>`).join('');
-  $('#tasktxt').textContent = `(${s.tasks.done}/${s.tasks.total})` + (s.sing ? (s.sing.pos === 0 ? ' · 🎤 התור שלך לשיר! עלה לבמה' : ' · 🎤 שר/ה עכשיו: ' + s.sing.cur + (s.sing.pos > 0 ? ' · התור שלך אחרי ' + s.sing.pos : '')) : '');
+  if (document.querySelector('#taskbar')) document.querySelector('#taskbar').firstChild.textContent = s.settings.mode === 6 ? '🎤 הפסטיגל ' : 'משימות הצוות ';
+  $('#tasktxt').textContent = `(${s.tasks.done}/${s.tasks.total})` + (s.sing ? (s.sing.now ? ' · 🎶 ' + s.sing.now.name + ' שר/ה עכשיו על הבמה' : ' · ⏭️ התור של ' + s.sing.cur + ' – עולה לבמה') + (s.sing.pos === 0 ? ' · זה התור שלך!' : s.sing.pos > 0 ? ' · התור שלך אחרי ' + s.sing.pos : '') : '');
   $('#taskfill').style.width = (s.tasks.total ? 100 * s.tasks.done / s.tasks.total : 0) + '%';
   show('#revealBadge', s.settings.reveal);
   show('#workbar', me.work > 0 || !!me.pairWait);
@@ -2765,7 +2768,8 @@ function closeMini() {
   api({ type: 'cancel' });
   miniOpen = null; miniLock = true; hideMini();
 }
-function miniDone() {
+function miniDone(score) {
+  const sc = typeof score === 'number' ? score : undefined;
   if (miniSabIdx === null && miniCur.round < miniCur.rounds) {
     const done = miniCur.round; miniCur.round++; miniToken++;
     $('#miniBody').innerHTML = `<div class="big" style="color:var(--ok)">✔ סיבוב ${done} הושלם!</div><p class="sub">מתכוננים לסיבוב הבא…</p>`;
@@ -2775,7 +2779,7 @@ function miniDone() {
   const i = miniOpen, sabI = miniSabIdx;
   miniLock = true;
   $('#miniBody').innerHTML = '<div class="big" style="color:var(--ok)">✔ הושלם!</div>';
-  setTimeout(() => { api(sabI !== null ? { type: 'sabfinish', i: sabI } : { type: 'finish', i }); miniOpen = null; hideMini(); }, 700);
+  setTimeout(() => { api(sabI !== null ? { type: 'sabfinish', i: sabI } : sc !== undefined ? { type: 'finish', i, score: sc } : { type: 'finish', i }); miniOpen = null; hideMini(); }, 700);
 }
 $('#miniClose').onclick = closeMini;
 
@@ -2959,7 +2963,7 @@ function buildSing(b, tk) {
   const DUR = 30000;
   const vid = act && act.vid;
   b.innerHTML = `<div style="text-align:center;font-size:40px">${act ? esc(act.ic) : '🎤'}</div><p class="sub" style="margin:2px 0 6px"><b>${act ? esc(act.name) : 'כוכב הערב'}</b> · "${act ? esc(act.song) : 'שיר הפסטיגל'}"</p>`
-    + (vid ? `<iframe id="sgVid" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&playsinline=1" title="הסרטון הרשמי" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe><p class="sub" style="margin:4px 0"><a href="https://www.youtube.com/watch?v=${esc(vid)}" target="_blank" rel="noopener" style="color:#ff9f1c">▶ לא מתנגן? פתח ביוטיוב</a></p>` : '')
+    + (vid ? `<iframe id="sgVid" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=iw&hl=iw" title="הסרטון הרשמי" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe><p class="sub" style="margin:4px 0"><a href="https://www.youtube.com/watch?v=${esc(vid)}" target="_blank" rel="noopener" style="color:#ff9f1c">▶ לא מתנגן? פתח ביוטיוב</a></p>` : '')
     + `<div class="bar big"><i id="sgBar"></i></div>
     <button id="sgBtn" class="primary" style="margin-top:8px;width:100%;height:60px;font-size:22px;touch-action:none;user-select:none">🎤 החזק ושיר עם הסרטון!</button>
     <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="sgMic"> 🎙️ לשיר באמת, עם המיקרופון</label><p class="sub" id="sgMsg" style="margin:6px 0 0">שרו יחד עם הסרטון 30 שניות. החזיקו את הכפתור כל עוד אתם שרים</p>`;
@@ -2986,14 +2990,72 @@ function buildSing(b, tk) {
     const t = now - t0; if (singing) sung += dt;
     $('#sgBar').style.width = Math.min(100, t / DUR * 100) + '%';
     if (t >= DUR) {
-      const cov = sung / DUR;
-      if (cov >= 0.6) { stopAll(); miniDone(); return; }
-      $('#sgMsg').textContent = '🙁 הקהל רוצה עוד! שוב מהתחלה (שרת ' + Math.round(cov * 100) + '%)'; t0 = now; sung = 0;
+      const score = Math.round(Math.min(1, sung / DUR / 0.9) * 100);
+      stopAll(); $('#sgMsg').textContent = '⭐ הציון שלך: ' + score; miniDone(score); return;
     } else if (t > 0) $('#sgMsg').textContent = singing ? '🎶 שרים!' : '… החזיקו ושירו!';
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
+
+// ---------- הופעת פסטיגל: בוט שר באמת (קול מסונתז, מנגינה לפי השיר) ----------
+let singAC = null, singV = null;
+function startBotSong(n) {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  const ac = singAC = singAC || new AC(); ac.resume && ac.resume();
+  const out = ac.createGain(); out.gain.value = 0.0001; out.connect(ac.destination); out.gain.linearRampToValueAtTime(0.45, ac.currentTime + 0.4);
+  const base = 150 + (hashStr(n.name) % 7) * 14, scale = [0, 2, 4, 7, 9, 12, 9, 7, 4, 2];
+  let rnd = n.act * 7 + 3; const R = () => ((rnd = (rnd * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const voice = ac.createOscillator(); voice.type = 'sawtooth';
+  const vib = ac.createOscillator(), vg = ac.createGain(); vib.frequency.value = 5.5; vg.gain.value = 5; vib.connect(vg); vg.connect(voice.frequency);
+  const env = ac.createGain(); env.gain.value = 0; voice.connect(env);
+  const f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(); f1.type = f2.type = 'bandpass'; f1.Q.value = 4; f2.Q.value = 5;
+  const g1 = ac.createGain(), g2 = ac.createGain(); g1.gain.value = 1; g2.gain.value = 0.7;
+  env.connect(f1); env.connect(f2); f1.connect(g1); f2.connect(g2); g1.connect(out); g2.connect(out);
+  const T0 = ac.currentTime + 0.3, LEN = 24; let t = T0, i = 0;
+  const vowels = [[800, 1200], [500, 1800], [320, 2300], [450, 800]];
+  while (t < T0 + LEN) {
+    const dur = [0.35, 0.35, 0.7, 0.35, 0.5, 0.25][Math.floor(R() * 6)], k = scale[(i * 3 + Math.floor(R() * 4)) % scale.length], v = vowels[i % 4];
+    voice.frequency.setTargetAtTime(base * Math.pow(2, k / 12), t, 0.04); f1.frequency.setTargetAtTime(v[0], t, 0.05); f2.frequency.setTargetAtTime(v[1], t, 0.05);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(0.9, t + 0.05); env.gain.setValueAtTime(0.9, t + dur - 0.08); env.gain.linearRampToValueAtTime(0, t + dur);
+    t += dur + 0.04; i++;
+  }
+  const kick = ac.createOscillator(), kg = ac.createGain(); kick.type = 'sine'; kg.gain.value = 0; kick.connect(kg); kg.connect(out); kick.frequency.value = 70;
+  for (let b = 0; b < LEN * 2; b++) { const bt = T0 + b * 0.5; kg.gain.setValueAtTime(0.7, bt); kg.gain.exponentialRampToValueAtTime(0.001, bt + 0.2); }
+  [voice, vib, kick].forEach(o => o.start(T0)); [voice, vib, kick].forEach(o => o.stop(T0 + LEN + 0.2));
+  speakBot(n.name, 'עכשיו אני שר: ' + n.song);
+  return { id: n.id, stop() { try { out.gain.cancelScheduledValues(ac.currentTime); out.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.25); setTimeout(() => { try { [voice, vib, kick].forEach(o => o.stop()); } catch (e) {} }, 400); } catch (e) {} } };
+}
+function singVoice(s) {
+  const n = s && s.sing && s.sing.now, id = n && n.bot ? n.id : null;
+  if (singV && singV.id !== id) { singV.stop(); singV = null; }
+  if (id && !singV && ttsOn) singV = startBotSong(n);
+}
+
+// ---------- הופעת פסטיגל: מריעים ומד אהבה ----------
+let lastCheers = 0, lastSingId = '', clapAC = null;
+function clapSound(n) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = clapAC = clapAC || new AC(); ac.resume && ac.resume();
+    const len = Math.floor(ac.sampleRate * 0.12), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; src.buffer = buf; g.gain.value = Math.min(0.5, 0.15 + n * 0.02); src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  } catch (e) {}
+}
+function renderLove(s) {
+  const n = s.sing && s.sing.now, mine = n && n.id === s.me.id;
+  show('#loveMeter', !!n); show('#cheerRow', !!n && !mine);
+  show('#cheerHeart', !!n && !mine && !!n.pro); show('#cheerFire', !!n && !mine && !!n.pro);
+  if (!n) { lastCheers = 0; lastSingId = ''; return; }
+  if (n.id !== lastSingId) { lastSingId = n.id; lastCheers = 0; }
+  const lv = Math.min(100, Math.round(n.cheers * 3.4)), lab = lv >= 90 ? '🤩 הקהל משתגע!' : lv >= 60 ? '😍 הקהל אוהב' : lv >= 30 ? '🙂 הקהל מתחמם' : '😐 הקהל מחכה להתלהב';
+  $('#loveTxt').textContent = `💗 מד אהבה – ${n.name}: ${lab} (${n.cheers} 👏)`; $('#loveFill').style.width = lv + '%';
+  if (n.cheers > lastCheers) { clapSound(n.cheers - lastCheers); if (n.cheers - lastCheers >= 2) emojiRain(['💖', '👏', '🔥'], 8); }
+  lastCheers = n.cheers;
+}
+const cheer = kind => { if (S && S.sing && S.sing.now && S.sing.now.id !== S.me.id) api({ type: 'cheer', kind }); };
+$('#cheerBtn').onclick = () => cheer('clap'); $('#cheerHeart').onclick = () => cheer('heart'); $('#cheerFire').onclick = () => cheer('fire');
+document.addEventListener('keydown', e => { if (e.code === 'KeyC' && !e.repeat && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) cheer('clap'); });
 let finaleAnim = 0;
 function festFinale(s) { // סרטון סיום: במה, וילונות, כל השחקנים מופיעים, ובסוף כולם רוקדים
   if (finaleAnim) return;

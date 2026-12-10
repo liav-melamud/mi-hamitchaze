@@ -1288,7 +1288,7 @@ test('הופעת פסטיגל: מצב 6 רק בפסטיגל, מפת במה, שי
   ok(v.me.act && v.me.act.vid && v.me.act.vid.length === 11 && v.me.act.song, 'אין שיר לשחקן');
   const sing = MAP.byId.stage.TASKS.findIndex(T => T.ev === 'sing'); ok(sing >= 0, 'אין משימת שיר במפת הבמה');
   const crew = Object.values(JSON.parse(g.snapshot()).players).filter(p => p.role && p.tasks && p.tasks.length && p.role !== 'mole' && p.role !== 'singer' && p.role !== 'impostor');
-  ok(crew.length && crew.every(p => p.tasks.some(x => x.i === sing)), 'איש צוות בלי משימת שיר');
+  ok(crew.length && crew.every(p => p.tasks.length === 1 && p.tasks[0].i === sing), 'איש צוות בלי משימת שיר בלבד');
   ok(v.roster.every(p => p.act && p.act.song), 'לא לכולם יש הופעה');
   // הזמר: 3 שירים וניצחון
   let got = null;
