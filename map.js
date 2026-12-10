@@ -494,6 +494,7 @@
     // משימות שבוע הפסטיגל (ev 'fest'): לא נכנסות למשחק רגיל, רק בשבוע הפסטיגל
     put(ids[4 % ids.length], '🎤 קריוקי – תפסו את הקצב', 'timing', 'fest');
     put(ids[9 % ids.length], '💃 חזרה על הכוריאוגרפיה', 'simon', 'fest');
+    put(ROOMS.S ? 'S' : ROOMS.F ? 'F' : ids[0], '🎤 שיר על הבמה', 'sing', 'sing'); // המשימה של הופעת הפסטיגל והזמר
   })();
   // הגדרה ניתנת לעריכה של המפה (לעורך המודים): בלי משימות החנוכה, וקשרי הוינטים כרשתות
   const _nets = []; VENTS.forEach((v, i) => { if (_nets[i] !== undefined) return; const st = [i]; _nets[i] = i; while (st.length) { const c = st.pop(); (VENTS[c].links || []).forEach(j => { if (_nets[j] === undefined) { _nets[j] = i; st.push(j); } }); } });
@@ -510,7 +511,9 @@
   return { def, ROOMS, CORRIDORS, SOL, solid, TASKS, TASK_TIME, VENTS, SPOTS, BUTTON, WORLD, R, CAMS, CAM_CONSOLE, SAB_POINTS, doorRects, walkable, roomAt, path, id: variant || (D && D.id) || 'custom', theme: ice ? 'ice' : 'space' };
   }
   const MAP = build('big'), SMALL = build('small'), ICE = build('ice');
-  MAP.byId = { big: MAP, small: SMALL, ice: ICE };
+  // מפת הבמה: חדר אחד ענקי, במה כמו בהופעה אמיתית (משימות אוטומטיות, ושם לוחצים על 🎤 כדי לשיר)
+  const STAGE = build(null, { id: 'stage', theme: 'space', rooms: { L: { name: '🎧 מאחורי הקלעים', x: 60, y: 400, w: 280, h: 280, c: '#2f3a6e' }, S: { name: '🎤 הבמה הענקית', x: 540, y: 120, w: 1500, h: 860, c: '#4a2a66' }, R: { name: '💄 חדר איפור', x: 2240, y: 400, w: 280, h: 280, c: '#6e2f55' } }, corr: [['L', 'S', 'h', 540], ['S', 'R', 'h', 540]], tasks: [], perRoom: 8, vents: [{ x: 640, y: 230, net: 0 }, { x: 1940, y: 230, net: 0 }, { x: 1290, y: 900, net: 0 }, { x: 200, y: 600, net: 0 }], button: { x: 1290, y: 260 }, world: { w: 2600, h: 1100 } });
+  MAP.byId = { big: MAP, small: SMALL, ice: ICE, stage: STAGE };
   // מפות מותאמות מהעורך: fromDef בונה, register בונה ורושם (כדי שהמנוע והדפדפן ימצאו אותה לפי מזהה)
   MAP.fromDef = (id, def) => build(null, Object.assign({}, def, { id }));
   MAP.register = (id, def) => { const m = build(null, Object.assign({}, def, { id })); MAP.byId[id] = m; return m; };

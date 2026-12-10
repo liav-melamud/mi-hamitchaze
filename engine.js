@@ -108,10 +108,23 @@ const MOD = { // [שם, קבוצה, אייקון, כפתור, קירור, מספ
   martyr: ['קורבן', 'jester', '🕊️', '', 0, 0, 'אתה לא צוות ולא מתחזה: אתה מנצח לבד אם חיסלו אותך (על ידי מתחזה)! הצטרף לחשד, תסתובב ליד מתחזים… אבל אל תיתן להדיח אותך.'],
   vulture: ['נשר', 'jester', '🦅', 'אכול גופה', 5, 0, 'אתה לא צוות ולא מתחזה: אכול (O) 3 גופות ותנצח לבד! הגופה נעלמת, ואי אפשר לדווח עליה.'],
   survivor: ['ניצול', 'jester', '🛟', '', 0, 0, 'אתה לא צוות ולא מתחזה: אם אתה בחיים בסוף המשחק – אתה מנצח גם, בלי קשר למי שניצח! תישאר חי.'],
+  singer: ['זמר הפסטיגל', 'jester', '🎙️', '', 0, 0, 'תפקיד פסטיגל. אתה לא צוות ולא מתחזה: אתה אוהב שירה! עלה לבמה (E ליד 🎤 שיר על הבמה) ושיר 3 שירים – ואתה מנצח לבד. מחסלים אותך? הפסדת.'],
   shamash: ['השמש', 'crew', '🕎', 'נס פך השמן', 0, 1, 'תפקיד חנוכה: פעם אחת במשחק, לחץ O כדי להדליק אור קסום במקום שבו אתה עומד. ל-15 שניות אף אחד בתוך האור לא יכול להיחסל – גם לא אתה. תדליק אותו כשהמתחזה קרוב!'],
   instigator: ['מסית', 'jester', '🗣️', '', 0, 0, 'אתה לא צוות ולא מתחזה: אם תצליח לגרום להדחה של 2 אנשי צוות חפים מפשע – ואתה עדיין בחיים – אתה מנצח לבד!'],
 };
-const MOD_CREW = Object.keys(MOD).filter(k => MOD[k][1] === 'crew' && k !== 'shamash'), MOD_IMP = Object.keys(MOD).filter(k => MOD[k][1] === 'imp'), MOD_NEU = Object.keys(MOD).filter(k => MOD[k][1] === 'jester');
+const MOD_CREW = Object.keys(MOD).filter(k => MOD[k][1] === 'crew' && k !== 'shamash'), MOD_IMP = Object.keys(MOD).filter(k => MOD[k][1] === 'imp'), MOD_NEU = Object.keys(MOD).filter(k => MOD[k][1] === 'jester' && k !== 'singer');
+// הופעות הפסטיגל: כל שחקן מקבל שיר אמיתי מ-TOP SECRET פסטיגל 2026 (שם, מבצעים וסרטון רשמי בערוץ הפסטיגל ביוטיוב). בלי מילים של השירים
+const FEST_ACTS = [
+  ['🎓', 'ישראל אטיאס ודילן דרור', 'תן לי ללמד אותך', 'iTVf4J2xgjQ'],
+  ['🕺', 'נועה אסטנג׳לוב ועומר נודלמן', 'מי יכול עליי', '9SvYY7M9ulQ'],
+  ['✨', 'שירה זלוף', 'מה הקסם בזה', 'aCOLjWzDUwk'],
+  ['🌟', 'שחר טבוך', 'וואנאבי', 'TaeLM7YFp70'],
+  ['🦸', 'ניסים ואנטולי (יניב סויסה ודניאל סטיופין)', 'טאק סופרסטאר', 'ORIxvUFgrqY'],
+  ['🍦', 'הילי טולדנו ועידן תלם', 'סקופ וג׳וס', 'dWMkLJAKRS8'],
+  ['🧠', 'אליאנה תדהר', 'לחשוב אחרת', 'HhoH70K8p1g'],
+  ['💃', 'אמיר בנאי', 'רוקד עם הלב', 'MNrK58GMMOU'],
+  ['👑', 'רן דנקר', 'מלך בלי כתר', 'MrfM5sc02jI'],
+];
 for (const k in MOD) { ROLES[k] = { name: MOD[k][0], team: MOD[k][1], desc: MOD[k][6], mod: true }; TOGGLE_ROLES.push(k); }
 // ---- תפקידים מותאמים (מעורך המודים): תפקיד חדש = תבנית יכולת קיימת + שם, אייקון, זמנים ותיאור משלו ----
 const tplOf = r => (MOD[r] && MOD[r].tpl) || r;      // התבנית (ההתנהגות) של תפקיד: למותאם זו התבנית שנבחרה
@@ -306,13 +319,14 @@ function simRoles(n, mods) {
   const crew = [];
   for (let i = 0; i < nCrew; i++) crew.push(i < Math.min(specials.length, nSpecial) && nCrew > 1 ? specials[i] : 'crew');
   if (jesterOn() && nCrew >= 3 && n >= 5) crew[Math.floor(Math.random() * nCrew)] = 'jester';
+  if (festOn() && roleOn('singer') && nCrew >= 3 && n >= 5) { const ix = shuffle(crew.map((r, i) => r === 'crew' ? i : -1).filter(i => i >= 0))[0]; if (ix !== undefined) crew[ix] = 'singer'; }
   if (hanukOn() && roleOn('shamash') && nCrew >= 3 && n >= 4) { const ix = shuffle(crew.map((r, i) => r === 'crew' ? i : -1).filter(i => i >= 0))[0]; if (ix !== undefined) crew[ix] = 'shamash'; }
   if ((mods || CUSTOM.jester.length) && nCrew >= 4 && n >= 5) { const idx = shuffle(crew.map((r, i) => r === 'crew' ? i : -1).filter(i => i >= 0)), nn = shuffle((mods ? MOD_NEU : []).concat(CUSTOM.jester).filter(roleOn)); for (let i = 0; i < (nCrew >= 8 ? 2 : 1) && idx[i] !== undefined && nn[i]; i++) crew[idx[i]] = nn[i]; }
   if (settings.newRoles && roleOn('mole') && nImp > 0 && n >= 6 && nCrew >= 4) { const c = shuffle(crew.map((r, i) => r !== 'jester' ? i : -1).filter(i => i >= 0))[0]; if (c !== undefined) crew[c] = 'mole'; }
   return out.concat(crew);
 }
 function lobbyInfo() {
-  const n = Math.max(3, humans().filter(q => !q.spectator).length + settings.bots), mods = modsOn(), classic = settings.mode === 1 || settings.mode === 4 || settings.mode === 5;
+  const n = Math.max(3, humans().filter(q => !q.spectator).length + settings.bots), mods = modsOn(), classic = settings.mode === 1 || settings.mode === 4 || settings.mode === 5 || settings.mode === 6;
   const cnt = {}, pres = {}, T = 400;
   if (classic) for (let t = 0; t < T; t++) { const seen = {}; for (const r of simRoles(n, mods)) { cnt[r] = (cnt[r] || 0) + 1; seen[r] = 1; } for (const r in seen) pres[r] = (pres[r] || 0) + 1; }
   const roles = [];
@@ -322,7 +336,7 @@ function lobbyInfo() {
     const r = ROLES[k];
     add(k, r.name, r.team === 'jester' ? 'jester' : r.team, ROLE_IC[k] || '⭐', roleDesc(k));
   }
-  if (mods || hanukOn() || Object.keys(customDefs).length) for (const k of Object.keys(MOD)) { if (!mods && k !== 'shamash' && !MOD[k].custom) continue; if (!hanukOn() && !mods && k === 'shamash') continue; const m = MOD[k]; add(k, m[0], m[1], m[2], m[6] + (m[3] ? ` [כפתור: ${m[3]}${m[4] ? ' · המתנה ' + m[4] + ' שניות' : ''}${m[5] ? ' · ' + m[5] + (m[5] > 1 ? ' שימושים' : ' שימוש') : ''}]` : '')); }
+  if (mods || hanukOn() || festOn() || Object.keys(customDefs).length) for (const k of Object.keys(MOD)) { if (!mods && k !== 'shamash' && k !== 'singer' && !MOD[k].custom) continue; if (!hanukOn() && !mods && k === 'shamash') continue; if (!festOn() && k === 'singer') continue; const m = MOD[k]; add(k, m[0], m[1], m[2], m[6] + (m[3] ? ` [כפתור: ${m[3]}${m[4] ? ' · המתנה ' + m[4] + ' שניות' : ''}${m[5] ? ' · ' + m[5] + (m[5] > 1 ? ' שימושים' : ' שימוש') : ''}]` : '')); }
   // תפקיד הליצן בהגדרות הוא מתג נפרד
   const j = roles.find(r => r.k === 'jester'); if (j) j.on = jesterOn();
   return { n, classic, mode: settings.mode, roles };
@@ -340,6 +354,7 @@ function spawnAround(arr) {
 
 function startGame(by) {
   if (by !== hostId || phase !== 'lobby') return;
+  if (settings.mode === 6 && MAPS.stage) settings.map = 'stage'; // הופעת פסטיגל: תמיד על במה
   MAP = MAPS[settings.map] || MAPS.big; // המפה שנבחרה בלובי
   raceEndAt = 0; raceChaosAt = now() + 20;
   Object.values(players).filter(p => p.isBot).forEach(p => delete players[p.id]);
@@ -369,6 +384,7 @@ function startGame(by) {
   // הליצן (אפשר לכבות בהגדרות): אחד מהצוות הופך לליצן, רק כשיש מספיק שחקנים
   if (jesterOn() && !race && !hide && crew.length >= 3 && all.length >= 5) crew[Math.floor(Math.random() * crew.length)].role = 'jester';
   // השמש: תפקיד חנוכה – אחד מהצוות
+  if (festOn() && roleOn('singer') && !race && !hide && crew.length >= 3 && all.length >= 5) { const c = shuffle(crew.filter(q => q.role === 'crew'))[0]; if (c) c.role = 'singer'; }
   if (hanukOn() && roleOn('shamash') && !race && !hide && crew.length >= 3 && all.length >= 4) { const c = shuffle(crew.filter(q => q.role === 'crew'))[0]; if (c) c.role = 'shamash'; }
   // מודים: תפקידים ניטרליים (עם מטרה משלהם)
   if ((mods || CUSTOM.jester.length) && !race && !hide && crew.length >= 4 && all.length >= 5) { const cand = shuffle(crew.filter(q => q.role === 'crew')), nn = shuffle((mods ? MOD_NEU : []).concat(CUSTOM.jester).filter(roleOn)); for (let i = 0; i < (crew.length >= 8 ? 2 : 1) && cand[i] && nn[i]; i++) cand[i].role = nn[i]; }
@@ -407,11 +423,17 @@ function startGame(by) {
     p.stats = { tasks: 0, kills: 0, goodVotes: 0, badVotes: 0, reports: 0 }; p.photos = []; p.notes = []; p.noteMeta = []; p.photoCd = 0; p.investCd = 0; p.guardCd = 0; p.guardedBy = null; p.vanishUntil = 0; p.vanishCd = 0; p.hauntDoorCd = 10; p.darkCd = 10; p.dragCd = 0; p.drag = null; p.nearKill = 0; p.bananaCd = 8; p.fakeCd = 25; p.slip = null; p.hideVents = 0; p.hiding = null; p.hideSince = 0; p.hideCd = 0; p.ward = null; p.wardSwap = true; p.wardDied = null; p.rewindUsed = false; p.noiseCd = 15; p.modCd = 0; p.modUsed = 0; p.sprintUntil = 0; p.radarUntil = 0; p.luckUsed = false; p.poisonAt = 0; p.poisonBy = null; p.eaten = 0;
     if (team(p) === 'crew') {
       if (settings.mode === 5) { p.tasks = candleIdx().map(i => ({ i, done: false })); }
-      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); addFest(p); }
+      else { p.tasks = shuffle(taskPool()).slice(0, race ? 3 : tasksEach).map(i => ({ i, done: false })); addDreidel(p); addPro(p); addFest(p); addSing(p); }
       taskTotal += p.tasks.length;
-    } else if (p.role === 'mole') p.tasks = shuffle(settings.mode === 5 ? candleIdx() : taskPool()).slice(0, tasksEach).map(i => ({ i, done: false })); // משימות מזויפות
+    } else if (p.role === 'singer' && singIdx() >= 0) p.tasks = [{ i: singIdx(), done: false }];
+    else if (p.role === 'mole') p.tasks = shuffle(settings.mode === 5 ? candleIdx() : taskPool()).slice(0, tasksEach).map(i => ({ i, done: false })); // משימות מזויפות
     else p.tasks = [];
   });
+  { // הופעת פסטיגל: דמות ושיר לכל אחד (בלי כפילויות כל עוד יש מספיק)
+    const acts = shuffle(FEST_ACTS.map((_, i) => i)); let k = 0;
+    all.forEach(p => { p.act = null; p.sung = 0; if (settings.mode === 6 || p.role === 'singer') { p.act = acts[k++ % acts.length]; const a = FEST_ACTS[p.act]; toast(p, `🎭 קיבלת את השיר "${a[2]}" של ${a[1]} ${a[0]}!` + (p.role === 'singer' || team(p) === 'crew' ? ' – עלה לבמה (🎤 שיר על הבמה) ושיר!' : ' – בתור מתחזה תעמיד פנים שאתה שר… ותחסל בשקט 😈')); } });
+    if (settings.mode === 6) ev('start', '🎤 הופעת פסטיגל: כל שחקן עולה לבמה ושר את השיר שלו');
+  }
   if (settings.mode === 5) taskTotal = candleIdx().length; // שמונה נרות: היעד הוא שמונה, לא סכום המשימות של כולם
   // המגן האישי מקבל שחקן לשמור עליו
   all.filter(p => p.role === 'guardian').forEach(p => { const w = pick(all.filter(o => o.id !== p.id)); if (w) { p.ward = w.id; toast(p, '🫂 אתה שומר על ' + nm(w) + '. אם יקרה לו משהו – תדע מיד'); } });
@@ -498,6 +520,11 @@ function addPro(p) { // באתר הפרו: שתי משימות פרו לכל ש�
   const pool = shuffle(taskPool().filter(i => MAP.TASKS[i].ev === 'pro' && !p.tasks.some(x => x.i === i)));
   for (let j = p.tasks.length - 1; j >= 0 && have() < 2 && pool.length; j--) { if (!MAP.TASKS[p.tasks[j].i].ev) p.tasks[j] = { i: pool.pop(), done: false }; }
 }
+const singIdx = () => MAP.TASKS.findIndex(T => T.ev === 'sing');
+function addSing(p) { // הופעת פסטיגל: כל איש צוות חייב לעלות לבמה ולשיר את השיר שלו
+  if (settings.mode !== 6 || singIdx() < 0) return;
+  p.tasks.push({ i: singIdx(), done: false });
+}
 function addFest(p) { // שבוע הפסטיגל: משימת פסטיגל אחת לכל שחקן
   if (!festOn() || settings.mode === 2 || settings.mode === 5 || p.tasks.length < 3 || p.tasks.some(x => MAP.TASKS[x.i].ev === 'fest')) return;
   const f = shuffle(taskPool().filter(i => MAP.TASKS[i].ev === 'fest'))[0];
@@ -534,6 +561,17 @@ function blowCandle(p, i) {
   ev('candle', `💨 ${nm(p)} כיבה נר ב${rn}`);
 }
 function completeTask(p, t) {
+  if (MAP.TASKS[t.i].ev === 'sing') { // שיר על הבמה
+    const a = FEST_ACTS[p.act == null ? 0 : p.act], rm = roomOf(t.i);
+    ev('sing', `🎤 ${nm(p)} (${a[1]}) שר/ה "${a[2]}" על הבמה`);
+    list().forEach(q => { if (q.id !== p.id && q.alive && !q.spectator) toast(q, `🎶 ${nm(p)} שר/ה "${a[2]}" על הבמה ב${rm}!`); });
+    if (p.role === 'singer') { // הזמר: לא נגמרת המשימה, צריך 3 שירים
+      p.sung = (p.sung || 0) + 1; t.done = false; p.stats.tasks++;
+      toast(p, `🎙️ הקהל מתלהב! שרת ${p.sung}/3`);
+      if (p.sung >= 3) { winner = { team: 'jester', reason: `🎙️ ${nm(p)} היה זמר הפסטיגל – שר 3 שירים על הבמה, והוא ניצח לבד!`, jester: p.id, role: 'singer' }; phase = 'end'; settings.reveal = true; ev('end', '🏁 ' + winner.reason); }
+      return;
+    }
+  }
   if (MAP.TASKS[t.i].ev === 'dreidel') { p.sprintUntil = now() + 6; toast(p, '🪀 גימל! נס גדול היה פה – תוספת מהירות ל-6 שניות'); }
   if (settings.mode === 5 && MAP.TASKS[t.i].ev === 'candle') { t.done = true; lightCandle(p, t.i); return; }
   t.done = true;
@@ -1057,7 +1095,7 @@ function act(p, a) {
       settings.rounds = [1, 3, 5].includes(Number(a.rounds)) ? Number(a.rounds) : 1;
       settings.hideTime = Math.round(cl(a.hideTime, 60, 600, 180));
       if (a.code !== undefined) settings.code = String(a.code).replace(/[^0-9 ,]/g, '').replace(/[ ,]+/g, ' ').trim().slice(0, 60); // אפשר כמה קודים יחד, מופרדים ברווח
-      settings.mode = [1, 2, 3, 4].concat(hanukOn() ? [5] : []).includes(a.mode) ? a.mode : 1;
+      settings.mode = [1, 2, 3, 4].concat(hanukOn() ? [5] : []).concat(festOn() ? [6] : []).includes(a.mode) ? a.mode : 1;
       settings.raceGoal = Math.round(cl(a.raceGoal, 4, 25, 10));
       for (const k in ROLE_SET) settings[k] = Math.round(cl(a[k] === undefined ? settings[k] : a[k], ROLE_SET[k][1], ROLE_SET[k][2], ROLE_SET[k][0]));
       // קודי פרו: משנים הגדרות (נבדקים אחרי שהקוד נקבע)
@@ -2173,6 +2211,7 @@ function viewFor(v) {
     killCd: Math.ceil(v.killCd), shiftCd: Math.ceil(v.shiftCd), shifted: !!v.shapeAs, gaCd: Math.ceil(v.gaCd),
     tpl: tplOf(v.role),
     verdict: v.role === 'judge' ? { ready: judgeReady(v), used: !!v.verdictUsed, done: v.tasks.filter(x => x.done).length, total: v.tasks.length } : null,
+    act: v.act != null ? { ic: FEST_ACTS[v.act][0], name: FEST_ACTS[v.act][1], song: FEST_ACTS[v.act][2], vid: FEST_ACTS[v.act][3] } : null, sung: v.sung || 0,
     emergencyUsed: v.emergencyUsed, work: v.work && !v.work.mini ? v.work.t / taskTime(v.work.ref.i) : 0,
     mini: v.work && v.work.mini ? v.work.ref.i : null, inVent: v.inVent, hat: v.hat, cam: !!v.cam, host: v.id === hostId,
     sabMini: v.sabWork && sab ? { kind: { lights: 'switches', oxygen: 'code', reactor: 'sliders', freeze: 'tapfill' }[sab.type], i: v.sabWork.i } : null,
@@ -2215,7 +2254,7 @@ function viewFor(v) {
     darkRooms: Object.keys(darkRooms).filter(r => darkRooms[r] > t),
     doorCool: Object.fromEntries(Object.keys(doorCool).filter(r => doorCool[r] > now() && !(doorsUntil[r] > now())).map(r => [r, Math.ceil(doorCool[r] - now())])),
     toast: v.toast.splice(0),
-    roster: list().map(p => ({ id: p.id, name: p.name, color: COLORS[p.color].c, alive: p.alive, spec: !!p.spectator, bot: p.isBot, colorIdx: p.color, hat: p.hat, pet: p.pet || 0, title: p.title || '' })),
+    roster: list().map(p => ({ act: p.act != null ? { ic: FEST_ACTS[p.act][0], name: FEST_ACTS[p.act][1], song: FEST_ACTS[p.act][2] } : null, id: p.id, name: p.name, color: COLORS[p.color].c, alive: p.alive, spec: !!p.spectator, bot: p.isBot, colorIdx: p.color, hat: p.hat, pet: p.pet || 0, title: p.title || '' })),
     chat,
     near: phase === 'play' ? nearTalk.filter(e => now() - e.t < 6 && e.from !== v.id && Math.hypot(e.x - v.x, e.y - v.y) < HEAR_R).map(e => ({ id: e.id, from: e.from, name: e.name, text: e.text })) : [],
   };

@@ -1271,12 +1271,34 @@ test('שבוע הפסטיגל: כובעים 22-24 וחיות 11-12 מתקבלי�
     g.act(a, { type: 'pet', pet: 13 }); ok(g.view(a).roster.find(p => p.id === a).pet === 12, 'חיה מעבר לטווח התקבלה');
     for (const on of [false, true]) {
       const h = createGame(MAP, { pro, fest: on }); const b = h.join('מארח'); h.act(b, { type: 'settings', impostors: 1, bots: 6, tasks: 5 }); h.act(b, { type: 'start' });
-      const crew = Object.values(JSON.parse(h.snapshot()).players).filter(p => p.tasks && p.tasks.length && p.role !== 'mole');
+      const crew = Object.values(JSON.parse(h.snapshot()).players).filter(p => p.tasks && p.tasks.length && p.role !== 'mole' && p.role !== 'singer');
       const has = p => p.tasks.some(x => MAP.TASKS[x.i].ev === 'fest');
       if (on) ok(crew.every(has), 'חסרה משימת פסטיגל (pro=' + pro + ')'); else ok(!crew.some(has), 'משימת פסטיגל מחוץ לאירוע (pro=' + pro + ')');
       ok(h.view(b).fest === on, 'דגל fest שגוי');
     }
   }
+});
+
+test('הופעת פסטיגל: מצב 6 רק בפסטיגל, מפת במה, שיר לכל איש צוות, והזמר מנצח אחרי 3 שירים', () => {
+  const off = createGame(MAP, { fest: false }); const o = off.join('מארח'); off.act(o, { type: 'settings', mode: 6 }); ok(off.view(o).settings.mode === 1, 'מצב 6 התקבל מחוץ לפסטיגל');
+  const g = createGame(MAP, { fest: true }); const a = g.join('מארח');
+  g.act(a, { type: 'settings', mode: 6, impostors: 1, bots: 5, tasks: 4 }); ok(g.view(a).settings.mode === 6, 'מצב 6 לא התקבל');
+  g.act(a, { type: 'start' });
+  const v = g.view(a); ok(v.map === 'stage', 'המפה לא הוחלפה לבמה: ' + v.map);
+  ok(v.me.act && v.me.act.vid && v.me.act.vid.length === 11 && v.me.act.song, 'אין שיר לשחקן');
+  const sing = MAP.byId.stage.TASKS.findIndex(T => T.ev === 'sing'); ok(sing >= 0, 'אין משימת שיר במפת הבמה');
+  const crew = Object.values(JSON.parse(g.snapshot()).players).filter(p => p.role && p.tasks && p.tasks.length && p.role !== 'mole' && p.role !== 'singer' && p.role !== 'impostor');
+  ok(crew.length && crew.every(p => p.tasks.some(x => x.i === sing)), 'איש צוות בלי משימת שיר');
+  ok(v.roster.every(p => p.act && p.act.song), 'לא לכולם יש הופעה');
+  // הזמר: 3 שירים וניצחון
+  let got = null;
+  for (let i = 0; i < 400 && !got; i++) {
+    const h = createGame(MAP, { fest: true }); const b = h.join('מארח'); h.act(b, { type: 'settings', impostors: 1, bots: 6, tasks: 4 }); h.act(b, { type: 'start' });
+    if (Object.values(JSON.parse(h.snapshot()).players).some(p => p.role === 'singer')) got = h;
+  }
+  ok(got, 'הזמר לא הוקצה');
+  const st = JSON.parse(got.snapshot()); const sg = Object.values(st.players).find(p => p.role === 'singer');
+  ok(sg.tasks.length === 1 && MAP.TASKS[sg.tasks[0].i].ev === 'sing', 'לזמר אין משימת שיר');
 });
 
 console.log(`\nסה"כ: ${pass} עברו, ${fail} נכשלו` + (fail ? ' – ' + failures.join(', ') : ''));

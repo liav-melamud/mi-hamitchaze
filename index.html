@@ -649,12 +649,12 @@
       <label>משימות לשחקן <select data-s="tasks"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
       <label>זמן ישיבה <select data-s="meetingTime"><option value="30">30ש׳</option><option value="45">45ש׳</option><option value="60">60ש׳</option><option value="90">90ש׳</option><option value="120">120ש׳</option></select></label>
       <label>חשיפת תפקיד המודח <select data-s="confirm"><option value="1">כן</option><option value="0">לא</option></select></label>
-      <label>מצב משחק <select data-s="mode"><option value="1">קלאסי (מתחזים)</option><option value="2">🏁 מרוץ משימות</option><option value="3">🙈 מחבואים (ראייה קצרה, חיסול כל שנייה, 5 פתחים)</option><option value="5" id="mode5opt" hidden disabled>🕎 שמונה נרות (חנוכה)</option><option value="4">🎲 הפתעה (אולי אין מתחזה בכלל!)</option></select></label>
+      <label>מצב משחק <select data-s="mode"><option value="1">קלאסי (מתחזים)</option><option value="2">🏁 מרוץ משימות</option><option value="3">🙈 מחבואים (ראייה קצרה, חיסול כל שנייה, 5 פתחים)</option><option value="5" id="mode5opt" hidden disabled>🕎 שמונה נרות (חנוכה)</option><option value="6" id="mode6opt" hidden disabled>🎤 הופעת פסטיגל (במה ענקית, שיר אמיתי לכל אחד)</option><option value="4">🎲 הפתעה (אולי אין מתחזה בכלל!)</option></select></label>
       <label>🔑 קודים מיוחדים <input id="secretCode" type="text" inputmode="text" maxlength="60" placeholder="אפשר כמה, עם רווח" autocomplete="off" style="width:150px"></label>
       <label>זמן מחבואים <select data-s="hideTime"><option value="120">2 דק׳</option><option value="180">3 דק׳</option><option value="240">4 דק׳</option><option value="300">5 דק׳</option></select></label>
       <label>🏆 טורניר <select data-s="rounds"><option value="1">בלי (משחק בודד)</option><option value="3">3 סיבובים</option><option value="5">5 סיבובים</option></select></label>
       <label>יעד המרוץ (משימות) <select data-s="raceGoal"><option>6</option><option>10</option><option>15</option><option>20</option></select></label>
-      <label>מפה <select data-s="map"><option value="big">גדולה (14 חדרים)</option><option value="small">קטנה (7 חדרים, לקבוצות קטנות)</option><option value="ice">❄️ תחנת קרח (12 חדרים)</option></select></label>
+      <label>מפה <select data-s="map"><option value="big">גדולה (14 חדרים)</option><option value="small">קטנה (7 חדרים, לקבוצות קטנות)</option><option value="ice">❄️ תחנת קרח (12 חדרים)</option><option value="stage" id="mapStageOpt" hidden disabled>🎤 במה ענקית של הפסטיגל</option></select></label>
       <label>רמת הבוטים <select data-s="botLevel"><option value="1">🐣 מתחיל (מתבלבלים)</option><option value="2">🙂 רגיל</option><option value="3">🦊 ערמומי (זוכרים הכל ומשקרים טוב)</option></select></label>
       <label>תפקידים חדשים <select data-s="newRoles"><option value="1">כן</option><option value="0">לא</option></select></label>
       <label id="jesterLbl">🤡 הליצן <select data-s="jester"><option value="1">כן</option><option value="0">לא</option></select></label>
@@ -788,6 +788,7 @@
   <div class="card center">
     <div id="endTitle" class="big"></div>
     <p id="endReason" class="sub"></p>
+    <button id="festVideoBtn" class="hidden" style="margin:0 auto 8px;display:block">🎬 סרטון הפסטיגל</button>
     <canvas id="endCv" width="640" height="300" style="width:100%;max-width:640px;display:block;margin:0 auto 8px;border-radius:14px"></canvas>
     <div id="jesterVideo" class="hidden"></div>
     <div id="newBadges"></div>
@@ -1507,6 +1508,7 @@ function renderLobby(s) {
   const sig = JSON.stringify([s.roster, s.hostId, s.settings, s.me.color]);
   renderHats(s); renderPets(s); syncMapOptions(s);
   $('#mode5opt').hidden = !s.hanuk; $('#mode5opt').disabled = !s.hanuk;
+  $('#mode6opt').hidden = !s.fest; $('#mode6opt').disabled = !s.fest; $('#mapStageOpt').hidden = !s.fest; $('#mapStageOpt').disabled = !s.fest;
   if (sig === lobbySig) return;
   lobbySig = sig;
   $('#pcount').textContent = s.roster.length;
@@ -1820,6 +1822,7 @@ function doAction(k) {
 
 function jestLike(me) { // יעד שונה לכל תפקיד "לבד" (קורבן, נשר, ניצול, מסית) – לא טקסט הליצן
   const r = me.tpl || me.roleKey;
+  if (r === 'singer') return '<li>🎙️ עלה לבמה (🎤 שיר על הבמה) ושיר 3 שירים – ותנצח לבד! שרת ' + (me.sung || 0) + '/3</li><li>' + (me.act ? esc(me.act.ic + ' ' + me.act.name + ' · "' + me.act.song + '"') : '') + '</li><li>אם מחסלים אותך – הפסדת, אז תשיר בין שחקנים.</li>';
   if (r === 'martyr') return '<li>🕊️ המטרה שלך: שיחסלו אותך (מתחזה) – אז אתה מנצח לבד!</li><li>הסתובב ליד מתחזים, תעורר חשד… אבל אל תיתן להדיח אותך בישיבה.</li>';
   if (r === 'vulture') return '<li>🦅 אכול 3 גופות (O) ותנצח לבד – אכלת ' + (me.eaten || 0) + '/3</li><li>הגופה נעלמת ואי אפשר לדווח עליה. אל תיתפס.</li>';
   if (r === 'survivor') return '<li>🛟 תישאר בחיים עד סוף המשחק – ואתה מנצח גם, בלי קשר למי שניצח!</li><li>הימנע ממתחזים ומהצבעות נגדך.</li>';
@@ -2244,6 +2247,8 @@ function renderEnd(s) {
   const roles = {};
   s.players.forEach(p => roles[p.id] = p);
   danceScene(s, roles);
+  show('#festVideoBtn', festOn());
+  if (festOn()) { const fs = JSON.stringify([w, s.roster.map(p => p.id)]); if (festFinale.sig !== fs) { festFinale.sig = fs; setTimeout(() => { if (S && S.phase === 'end') festFinale(S); }, 2800); } }
   $('#endlist').innerHTML = s.roster.filter(p => !p.spec).map(p => {
     const r = roles[p.id] || {};
     return `<div class="pl"><span class="dot" style="background:${esc(p.color)}"></span><span style="flex:1;text-align:right">${esc(p.name)}${p.alive ? '' : ' 💀'}</span><span class="tag ${esc(r.team || '')}">${esc(r.role || '')}</span></div>`;
@@ -2939,6 +2944,107 @@ const BG = {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const alive = tk => tk === miniToken && miniOpen !== null;
 
+
+// ---------- הופעת פסטיגל: משחקון השירה וסרטון הסיום ----------
+function buildSing(b, tk) {
+  const act = (S && S.me && S.me.act) || null;
+  const DUR = 30000;
+  const vid = act && act.vid;
+  b.innerHTML = `<div style="text-align:center;font-size:40px">${act ? esc(act.ic) : '🎤'}</div><p class="sub" style="margin:2px 0 6px"><b>${act ? esc(act.name) : 'כוכב הערב'}</b> · "${act ? esc(act.song) : 'שיר הפסטיגל'}"</p>`
+    + (vid ? `<iframe id="sgVid" src="https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&rel=0&playsinline=1" title="הסרטון הרשמי" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px"></iframe><p class="sub" style="margin:4px 0"><a href="https://www.youtube.com/watch?v=${esc(vid)}" target="_blank" rel="noopener" style="color:#ff9f1c">▶ לא מתנגן? פתח ביוטיוב</a></p>` : '')
+    + `<div class="bar big"><i id="sgBar"></i></div>
+    <button id="sgBtn" class="primary" style="margin-top:8px;width:100%;height:60px;font-size:22px;touch-action:none;user-select:none">🎤 החזק ושיר עם הסרטון!</button>
+    <label class="sub" style="display:block;margin-top:6px"><input type="checkbox" id="sgMic"> 🎙️ לשיר באמת, עם המיקרופון</label><p class="sub" id="sgMsg" style="margin:6px 0 0">שרו יחד עם הסרטון 30 שניות. החזיקו את הכפתור כל עוד אתם שרים</p>`;
+  let held = false, mic = null, micLevel = 0, ac = null, stream = null;
+  const btn = $('#sgBtn');
+  const down = e => { e.preventDefault(); held = true; btn.style.filter = 'brightness(1.4)'; };
+  const up = () => { held = false; btn.style.filter = ''; };
+  btn.addEventListener('pointerdown', down); window.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up);
+  miniKeyHook = e => { if (e.code === 'Space') { e.preventDefault(); held = true; clearTimeout(buildSing.kt); buildSing.kt = setTimeout(up, 180); } };
+  $('#sgMic').onchange = async e => {
+    if (!e.target.checked) { if (stream) stream.getTracks().forEach(t => t.stop()); stream = mic = null; return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an); mic = { an, buf: new Uint8Array(an.fftSize) };
+      $('#sgMsg').textContent = '🎙️ המיקרופון פעיל – שרו בקול!';
+    } catch (err) { e.target.checked = false; $('#sgMsg').textContent = 'אין גישה למיקרופון – אפשר להחזיק את הכפתור'; }
+  };
+  const stopAll = () => { window.removeEventListener('pointerup', up); if (stream) stream.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch (e) {} };
+  let t0 = performance.now(), sung = 0, last = 0;
+  const loop = now => {
+    if (!alive(tk)) { stopAll(); return; }
+    if (mic) { mic.an.getByteTimeDomainData(mic.buf); let m = 0; for (const v of mic.buf) m = Math.max(m, Math.abs(v - 128)); micLevel = m / 128; }
+    const singing = held || micLevel > 0.12, dt = Math.min(60, now - (last || now)); last = now;
+    const t = now - t0; if (singing) sung += dt;
+    $('#sgBar').style.width = Math.min(100, t / DUR * 100) + '%';
+    if (t >= DUR) {
+      const cov = sung / DUR;
+      if (cov >= 0.6) { stopAll(); miniDone(); return; }
+      $('#sgMsg').textContent = '🙁 הקהל רוצה עוד! שוב מהתחלה (שרת ' + Math.round(cov * 100) + '%)'; t0 = now; sung = 0;
+    } else if (t > 0) $('#sgMsg').textContent = singing ? '🎶 שרים!' : '… החזיקו ושירו!';
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+let finaleAnim = 0;
+function festFinale(s) { // סרטון סיום: במה, וילונות, כל השחקנים מופיעים, ובסוף כולם רוקדים
+  if (finaleAnim) return;
+  const roles = {}; s.players.forEach(p => roles[p.id] = p);
+  const w = s.winner, all = s.roster.filter(p => !p.spec).slice(0, 12).map(p => ({ ...p, team: (roles[p.id] || {}).team }));
+  if (!all.length) return;
+  const wins = w.team === 'jester' ? all.filter(p => p.id === w.jester) : all.filter(p => p.team === w.team || (w.team === 'imp' && p.team === 'mole'));
+  const win = new Set(wins.map(p => p.id));
+  const box = document.createElement('div'); box.id = 'festFinale';
+  box.style.cssText = 'position:fixed;inset:0;z-index:130;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column';
+  box.innerHTML = '<canvas width="640" height="360" style="width:100%;max-width:900px;max-height:80vh;background:#000"></canvas><button style="margin-top:10px">⏭ דלג</button>';
+  document.body.appendChild(box);
+  const cv = box.querySelector('canvas'), D = 19, start = performance.now();
+  const end = () => { cancelAnimationFrame(finaleAnim); finaleAnim = 0; box.remove(); };
+  box.querySelector('button').onclick = end;
+  const n = all.length, solo = 10, CONF = Array.from({ length: 80 }, (_, i) => ({ x: (i * 83) % 640, v: 50 + (i % 9) * 14, c: ['#ffd646', '#4dd2ff', '#ff6bd6', '#7dff7a', '#ff9f1c'][i % 5], o: (i * 37) % 360 }));
+  const frame = () => {
+    const t = (performance.now() - start) / 1000;
+    if (t > D || !document.body.contains(box) || !(S && S.phase === 'end')) { end(); return; }
+    const saved = ctx; ctx = cv.getContext('2d'); const c = ctx; c.setTransform(1, 0, 0, 1, 0, 0);
+    const open = t < 3 ? 0 : t < 4.5 ? (t - 3) / 1.5 : t < 17 ? 1 : Math.max(0, 1 - (t - 17) / 1.5);
+    const bg = c.createLinearGradient(0, 0, 0, 360); bg.addColorStop(0, '#1b1038'); bg.addColorStop(1, '#0b0716'); c.fillStyle = bg; c.fillRect(0, 0, 640, 360);
+    for (let i = 0; i < 5; i++) { const a = Math.sin(t * 1.1 + i * 1.4) * 0.5; c.save(); c.translate(70 + i * 125, 0); c.rotate(a); c.fillStyle = ['rgba(255,214,70,.16)', 'rgba(77,210,255,.16)', 'rgba(255,107,214,.16)', 'rgba(125,255,122,.14)', 'rgba(255,159,28,.16)'][i]; c.beginPath(); c.moveTo(0, 0); c.lineTo(-55, 300); c.lineTo(55, 300); c.closePath(); c.fill(); c.restore(); }
+    c.fillStyle = '#2a1a4a'; c.fillRect(0, 262, 640, 98); c.fillStyle = '#3d2a66'; for (let i = 0; i < 16; i++) c.fillRect(i * 40 + 1, 266, 38, 6);
+    // כדור דיסקו
+    c.fillStyle = '#bcd'; c.beginPath(); c.arc(320, 34, 20, 0, 7); c.fill(); c.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { const a = t * 2 + i; c.fillRect(320 + Math.cos(a) * 14 - 2, 34 + Math.sin(a * 1.3) * 12 - 2, 4, 4); } c.fillStyle = '#889'; c.fillRect(319, 0, 2, 14);
+    // השחקנים
+    const si = Math.min(n - 1, Math.floor(Math.max(0, t - 4.5) / (solo / n)));
+    const soloOn = t >= 4.5 && t < 4.5 + solo;
+    all.forEach((p, i) => {
+      const x = n === 1 ? 320 : 60 + (640 - 120) * (i / (n - 1)), ph = t * (soloOn && i !== si ? 3 : 6) + i * 1.3;
+      const y = 236 - Math.abs(Math.sin(ph)) * (soloOn && i === si ? 34 : 18), sc = n > 8 ? 1.15 : 1.5;
+      if (soloOn && i === si) { c.fillStyle = 'rgba(255,255,220,.22)'; c.beginPath(); c.moveTo(x, 0); c.lineTo(x - 70, 290); c.lineTo(x + 70, 290); c.closePath(); c.fill(); }
+      c.globalAlpha = p.alive ? 1 : 0.55; c.setTransform(sc, 0, 0, sc, x, y); c.rotate(Math.sin(ph / 2) * 0.3);
+      drawDrone(0, 0, p.color, Math.sin(t * 1.5 + i) > 0 ? 1 : -1, { hat: p.hat, noShadow: true, ghost: !p.alive });
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.textAlign = 'center';
+      if (p.act) { c.font = '22px serif'; c.fillText(p.act.ic, x, y - 52); }
+      if (t >= 4.5 + solo && win.has(p.id)) { c.font = '22px serif'; c.fillText('👑', x, y - 50); }
+      c.font = 'bold 12px Rubik, Arial'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.9)'; c.fillStyle = '#fff'; c.strokeText(p.name, x, 288); c.fillText(p.name, x, 288);
+    });
+    // כיתובים
+    c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.9)';
+    const say = (txt, y, size, col) => { c.font = 'bold ' + size + 'px Rubik, Arial'; c.fillStyle = col; c.strokeText(txt, 320, y); c.fillText(txt, 320, y); };
+    if (soloOn) { const p = all[si]; say(p.act ? `${p.act.ic} ${p.act.name} – "${p.act.song}"` : '🎤 ' + p.name, 330, 20, '#ffd166'); if (p.act) say('🎶 ' + p.name + ' 🎶', 312, 14, '#fff'); }
+    // וילונות
+    const cw = 320 * (1 - open); if (cw > 0) { c.fillStyle = '#8a1030'; c.fillRect(0, 0, cw, 360); c.fillRect(640 - cw, 0, cw, 360); c.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 16; i++) { c.fillRect(i * 14 % Math.max(1, cw), 0, 3, 360); } c.fillStyle = '#ffd166'; c.fillRect(cw - 3, 0, 3, 360); c.fillRect(640 - cw, 0, 3, 360); }
+    if (t < 3.6) { c.globalAlpha = Math.min(1, t) * (t > 3 ? Math.max(0, (3.6 - t) / 0.6) : 1); say('🎭 הפסטיגל של מי המתחזה 🎤', 150, 30, '#ffd166'); say(n + ' כוכבים עולים הערב לבמה', 196, 18, '#fff'); c.globalAlpha = 1; }
+    if (t >= 4.5 + solo) {
+      const k = t - 4.5 - solo; c.globalAlpha = Math.min(1, k / 0.8); say('🏆 ' + (w.reason || ''), 70, w.reason && w.reason.length > 44 ? 14 : 18, '#fff'); say('תודה שבאתם לפסטיגל! 🎶', 108, 24, '#ffd166'); c.globalAlpha = 1;
+      CONF.forEach((q, i) => { const yy = ((k * q.v + q.o) % 380) - 10; c.fillStyle = q.c; c.fillRect((q.x + Math.sin(k * 2 + i) * 14 + 640) % 640, yy, 6, 9); });
+    }
+    ctx = saved;
+    finaleAnim = requestAnimationFrame(frame);
+  };
+  finaleAnim = requestAnimationFrame(frame);
+}
+festFinale.sig = '';
+$('#festVideoBtn').onclick = () => { if (S && S.phase === 'end') festFinale(S); };
+
 function buildSimon(b, tk) {
   const cols = ['#e53935', '#1e63d6', '#22a34a', '#f2d22e'];
   const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 4));
@@ -3373,7 +3479,7 @@ function buildDownload(b, tk) {
   }, 60);
   btn.onclick = () => { st.className = 'dlSt'; st.textContent = '🔌 מתחבר…'; btn.classList.add('hidden'); setTimeout(() => { stall = false; }, 700); };
 }
-const MINI_BUILD = { reflex: buildReflex, mathq: buildMathQ, stroop: buildStroop, scrub: buildScrub, combo: buildCombo, pipes: buildPipes, download: buildDownload,  maze: buildMaze, valve: buildValve, balance: buildBalance, bins: buildBins, quiz: buildQuiz, track: buildTrack, charge: buildCharge, swipe: buildSwipe, slide: buildSlide, lights: buildLights, wires: buildWires, dial: buildDial, code: buildCode, switches: buildSwitches, simon: buildSimon, sliders: buildSliders, tapfill: buildTapfill, sortnum: buildSortnum, pairs: buildPairs, catch: buildCatch, timing: buildTiming, pattern: buildPattern, dreidel: buildDreidel, gelt: buildGelt, menorahmem: buildMenorahMem, sufganiya: buildSufganiya, oil: buildOil };
+const MINI_BUILD = { sing: buildSing, reflex: buildReflex, mathq: buildMathQ, stroop: buildStroop, scrub: buildScrub, combo: buildCombo, pipes: buildPipes, download: buildDownload,  maze: buildMaze, valve: buildValve, balance: buildBalance, bins: buildBins, quiz: buildQuiz, track: buildTrack, charge: buildCharge, swipe: buildSwipe, slide: buildSlide, lights: buildLights, wires: buildWires, dial: buildDial, code: buildCode, switches: buildSwitches, simon: buildSimon, sliders: buildSliders, tapfill: buildTapfill, sortnum: buildSortnum, pairs: buildPairs, catch: buildCatch, timing: buildTiming, pattern: buildPattern, dreidel: buildDreidel, gelt: buildGelt, menorahmem: buildMenorahMem, sufganiya: buildSufganiya, oil: buildOil };
 
 function miniKey(e) {
   if (e.code === 'Escape') { closeMini(); return; }
@@ -4652,6 +4758,30 @@ function drawMiracles(t) { // נס פך השמן: אור קסום מסביב ל�
   }
 }
 
+
+function drawStageDecor(r, t) { // במה ענקית כמו בהופעה: במה מוגבהת, מסך ענק, רמקולים, אורות וקהל
+  const c = ctx, sy = r.y + 40, sh = 470, ey = sy + sh; // הבמה בחלק העליון, הקהל למטה
+  const bd = c.createLinearGradient(0, sy, 0, ey); bd.addColorStop(0, '#6a3a8e'); bd.addColorStop(1, '#4b2870'); c.fillStyle = bd; c.fillRect(r.x + 20, sy, r.w - 40, sh);
+  c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 2; for (let x = r.x + 20; x < r.x + r.w - 20; x += 64) { c.beginPath(); c.moveTo(x, sy); c.lineTo(x, ey); c.stroke(); }
+  // מסך LED ענק
+  const sx = r.x + 220, sw = r.w - 440; c.fillStyle = '#0a0a14'; c.fillRect(sx - 8, sy + 6, sw + 16, 150);
+  for (let i = 0; i < 28; i++) { const hue = (t / 12 + i * 13) % 360; c.fillStyle = `hsl(${hue},80%,${45 + 15 * Math.sin(t / 400 + i)}%)`; c.fillRect(sx + i * (sw / 28), sy + 12, sw / 28 - 2, 138); }
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(sx, sy + 12, sw, 138); c.font = 'bold 54px Rubik, Arial'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('🎤 TOP SECRET פסטיגל 🎤', sx + sw / 2, sy + 96);
+  // רמקולים
+  for (const x of [r.x + 60, r.x + r.w - 100]) { c.fillStyle = '#16161e'; c.fillRect(x, sy + 30, 40, 120); c.fillStyle = '#2b2b38'; c.beginPath(); c.arc(x + 20, sy + 70, 14, 0, 7); c.arc(x + 20, sy + 118, 10, 0, 7); c.fill(); }
+  // קצה הבמה ונורות
+  c.fillStyle = '#25123a'; c.fillRect(r.x + 10, ey, r.w - 20, 22);
+  for (let x = r.x + 30; x < r.x + r.w - 20; x += 46) { c.fillStyle = ['#ff4d6d', '#ffd23f', '#3aa0ff', '#3ddc84'][(Math.floor(t / 300) + (x / 46 | 0)) % 4]; c.beginPath(); c.arc(x, ey + 11, 6, 0, 7); c.fill(); }
+  // עיגול זרקור באמצע
+  c.fillStyle = 'rgba(255,255,255,.07)'; c.beginPath(); c.ellipse(r.cx, sy + 330, 220, 80, 0, 0, 7); c.fill();
+  // קהל: שורות כיסאות
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(r.x + 10, ey + 22, r.w - 20, r.y + r.h - ey - 32);
+  for (let row = 0; row < 4; row++) for (let x = r.x + 50 + (row % 2) * 24; x < r.x + r.w - 40; x += 48) { c.fillStyle = '#2d2238'; c.fillRect(x, ey + 60 + row * 70, 30, 24); c.fillStyle = ['#e9a26b', '#c47d4f', '#f0c8a0', '#8a5a3a'][(x / 48 + row) % 4 | 0]; c.beginPath(); c.arc(x + 15, ey + 54 + row * 70 + Math.sin(t / 500 + x) * 2, 9, 0, 7); c.fill(); }
+  // קרני אור
+  const cols = ['#ff4d6d', '#ffd23f', '#3aa0ff', '#a05cff', '#3ddc84'];
+  for (let i = 0; i < 5; i++) { const x = r.x + 200 + i * ((r.w - 400) / 4), sw2 = Math.sin(t / 1000 + i * 1.4) * 110; c.globalAlpha = 0.10; c.fillStyle = cols[i]; c.beginPath(); c.moveTo(x - 8, sy + 160); c.lineTo(x + sw2 - 90, ey); c.lineTo(x + sw2 + 90, ey); c.lineTo(x + 8, sy + 160); c.closePath(); c.fill(); c.globalAlpha = 1; }
+}
+
 function drawMap(t) {
   const ICE = MAP.theme === 'ice';
   if (ICE) { // תחנת קרח: שדה שלג בחוץ, דיונות ושלג שיורד
@@ -4693,7 +4823,7 @@ function drawMap(t) {
     for (let x = r.x + 30; x < r.x + r.w; x += 46) { ctx.beginPath(); ctx.moveTo(x, r.y + 4); ctx.lineTo(x, r.y + 30); ctx.stroke(); }
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(r.x, r.y + 34, r.w, 3);
     drawAO(r);
-    drawDecor(k, r, t);
+    if (MAP.id === 'stage' && k === 'S') drawStageDecor(r, t); else drawDecor(k, r, t);
     if (PRO && MAP.id && MAP.id.indexOf('mod_pro') === 0) drawProDecor(k, r, t);
   }
   // פתחים בין החדרים למסדרונות
