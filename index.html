@@ -3034,7 +3034,7 @@ function singVoice(s) {
   // בוט שר: מנגן את הסרטון הרשמי של השיר, עם הכתוביות של יוטיוב (המילים האמיתיות)
   let tv = document.getElementById('botTV');
   if (id && n.vid) {
-    if (!tv) { tv = document.createElement('div'); tv.id = 'botTV'; tv.style.cssText = 'position:fixed;right:12px;top:150px;z-index:45;width:min(300px,60vw);background:#000;border:2px solid #ff6bd6;border-radius:12px;overflow:hidden'; document.body.appendChild(tv); }
+    if (!tv) { tv = document.createElement('div'); tv.id = 'botTV'; tv.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:122px;z-index:45;width:min(580px,94vw);box-shadow:0 8px 30px rgba(0,0,0,.6);background:#000;border:2px solid #ff6bd6;border-radius:12px;overflow:hidden'; document.body.appendChild(tv); }
     if (tv.dataset.id !== id) { tv.dataset.id = id; tv.innerHTML = `<div style="font:700 13px Rubik,Arial;padding:4px 8px;background:#2a1646;color:#fff">🎤 ${esc(n.name)} שר/ה "${esc(n.song)}"</div><iframe src="https://www.youtube-nocookie.com/embed/${n.vid}?autoplay=1&rel=0&playsinline=1&cc_load_policy=1&cc_lang_pref=iw&hl=iw" allow="autoplay; encrypted-media" style="width:100%;aspect-ratio:16/9;border:0;display:block"></iframe>`; }
   } else if (tv) tv.remove();
 }
