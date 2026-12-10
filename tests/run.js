@@ -1301,5 +1301,14 @@ test('הופעת פסטיגל: מצב 6 רק בפסטיגל, מפת במה, שי
   ok(sg.tasks.length === 1 && MAP.TASKS[sg.tasks[0].i].ev === 'sing', 'לזמר אין משימת שיר');
 });
 
+test('הופעת פסטיגל: בוחרים שיר בלובי, לבוט יש שם המבצע, ומשך השיר מלא', () => {
+  const g = createGame(MAP, { fest: true }); const a = g.join('מארח');
+  g.act(a, { type: 'song', song: 5 }); g.act(a, { type: 'settings', mode: 6, bots: 5 }); g.act(a, { type: 'start' });
+  const v = g.view(a); ok(v.me.act.song === 'סקופ וג׳וס', 'השיר שנבחר לא התקבל: ' + v.me.act.song);
+  ok(v.me.act.dur > 150, 'משך השיר חסר');
+  const st = JSON.parse(g.snapshot()); const bots = Object.values(st.players).filter(p => p.isBot);
+  ok(bots.every(b => b.name !== 'שחקן' && b.act !== 5), 'שם בוט או שיר כפול');
+});
+
 console.log(`\nסה"כ: ${pass} עברו, ${fail} נכשלו` + (fail ? ' – ' + failures.join(', ') : ''));
 process.exit(fail ? 1 : 0);
