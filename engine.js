@@ -659,7 +659,8 @@ function callMeeting(by, body) {
     if (w) { meeting.deduce = true; meeting.queue.push({ id: w.id, at: meeting.t - (10 + Math.random() * 10), silent: true, deduce: true, text: fresh(['רגע… אף אחד לא מת! כולנו פה. הגופה הייתה מזויפת – יש פה ליצן שרוצה שנצביע עליו', 'תספרו: כולם חיים. זאת הייתה גופה מזויפת! לא מצביעים בלי ראיה אמיתית']) }); }
   }
   chat = []; nearTalk = []; noises = []; posHist = []; killLog = [];
-  bodies = []; bananas = [];
+  bodies = []; bananas = []; bombs = []; // ישיבה מבטלת פצצות ורעל, כדי שאף אחד לא ימות ברגע שההצבעה נגמרת
+  list().forEach(q => { q.poisonAt = 0; });
   // ישיבה פותחת את כל הדלתות, ולכל חדר שנפתח מתחיל זמן קירור
   for (const rid of Object.keys(doorsUntil)) doorCool[rid] = Math.max(doorCool[rid] || 0, now() + DOOR_COOL);
   doorsUntil = {}; hauntDoors = []; darkRooms = {}; list().forEach(q => { q.drag = null; });
@@ -746,7 +747,7 @@ function endEject() {
   }
   if (checkWin()) return;
   spawnAround(list().filter(p => p.alive));
-  list().forEach(p => { if (team(p) === 'imp') p.killCd = Math.max(p.killCd, 15); });
+  list().forEach(p => { if (team(p) === 'imp') p.killCd = Math.max(p.killCd, 15, killCdFor()); }); // אחרי ישיבה: זמן המתנה מלא לפני חיסול
   sabCd = Math.max(sabCd, 12);
 }
 

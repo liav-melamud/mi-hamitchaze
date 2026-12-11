@@ -1310,5 +1310,15 @@ test('הופעת פסטיגל: בוחרים שיר בלובי, לבוט יש ש�
   ok(bots.every(b => b.name !== 'שחקן' && b.act !== 5), 'שם בוט או שיר כפול');
 });
 
+test('אחרי ישיבה: רעל מתבטל, ולמתחזה יש זמן המתנה מלא', () => {
+  const g = createGame(MAP); const a = g.join('x'); g.act(a, { type: 'settings', bots: 5 }); g.act(a, { type: 'start' });
+  const s = JSON.parse(g.snapshot()); Object.assign(s.players[a], { x: MAP.BUTTON.x, y: MAP.BUTTON.y, poisonAt: fake + 3000 }); g.restore(JSON.stringify(s));
+  g.act(a, { type: 'use' }); ok(g.view(a).phase === 'alert', 'לא נפתחה ישיבה: ' + g.view(a).phase);
+  let ph = '';
+  for (let i = 0; i < 6000; i++) { fake += 100; g.tick(); ph = g.view(a).phase; if (ph === 'play' || ph === 'end') break; }
+  const o = JSON.parse(g.snapshot()); ok(!o.players[a].poisonAt, 'הרעל לא בוטל');
+  if (ph === 'play') Object.values(o.players).filter(p => p.role === 'impostor' && p.alive).forEach(p => ok(p.killCd > 16, 'זמן המתנה קצר: ' + p.killCd));
+});
+
 console.log(`\nסה"כ: ${pass} עברו, ${fail} נכשלו` + (fail ? ' – ' + failures.join(', ') : ''));
 process.exit(fail ? 1 : 0);
